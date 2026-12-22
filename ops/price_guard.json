@@ -1,0 +1,15 @@
+{
+  "_comment": "2026-12-17 用户确认：yys 渠道全部接 t 组（ndyjy4）；t 组门户显示 6.2 折但电信有返点、实际等价 6 折成本；p 组同为 6 折——t/p 视为同一价格，全部按 6 折成本定价。telecom_settlement t/p 均为 0.60（=0.62 抵扣返点后的等效成本）；对外售价 = 官方价 × (成本 + 加点)：普通 +5%（6.5 折）、代理 +1%（6.1 折），所有分辨率（含 4K、含视频输入）统一，不能低于成本。原 12-16 临时承诺价（telecom_promo，截止 12-17 18:00）与 6 折标准价相同，已清除。",
+  "telecom_settlement": {
+    "t": 0.6,
+    "p": 0.6
+  },
+  "telecom_default_rate": 0.6,
+  "telecom_4k_group": "t",
+  "telecom_points": {
+    "normal": 0.05,
+    "agent": 0.01
+  },
+  "telecom_promo": null,
+  "min_margin_rate": 0.0
+}

@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seedance 接口示例 API 响应</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c1f23;--text2:#4b5563;--line:#e5e7eb;--accent:#2563eb;--code-bg:#0f172a;--code-text:#e2e8f0;--th:#f3f4f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:28px 18px 64px}
+.doc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:26px 30px}
+h1{font-size:24px;margin:0 0 14px} h2{font-size:19px;margin:26px 0 10px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:18px 0 8px} p{margin:8px 0} hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--th);border-radius:4px;padding:1px 5px}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.55;margin:10px 0}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:600} blockquote{margin:10px 0;padding:6px 14px;border-left:3px solid var(--accent);background:#eff4ff;color:var(--text2)}
+ul,ol{margin:8px 0 8px 22px;padding:0}
+.toc{background:var(--th);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:14px 0 18px;font-size:14px}
+.toc .ttl{font-weight:600;margin-bottom:6px}
+.toc a{display:inline-block;color:var(--accent);text-decoration:none;margin:2px 14px 2px 0}
+.toc a:hover{text-decoration:underline}
+@media print{body{background:#fff;font-size:11.5px}.wrap{padding:0;max-width:none}.doc{border:0;padding:0}
+.toc{break-inside:avoid}pre{white-space:pre-wrap;word-break:break-all;break-inside:avoid}table,tr{break-inside:avoid}h1,h2,h3{break-after:avoid}}
+</style></head><body><div class="wrap"><div class="doc">
+<h1 id="top">Seedance 接口示例 API 响应 · 对接要点</h1><nav class="toc"><div class="ttl">目录</div><a href="#sec-1">阅读前必看（30 秒）</a><a href="#sec-2">一、一页速查（建议先看）</a><a href="#sec-3">二、素材库</a><a href="#sec-4">三、火山原生写法（`/api/v3/contents/generations/tasks`）</a><a href="#sec-5">四、通用写法 `/v1/video/generations`（可选）</a><a href="#sec-6">五、错误响应</a><a href="#sec-7">六、字段与格式细节</a><a href="#sec-8">七、Go 客户端落地建议</a><a href="#sec-9">附：相关文档</a></nav>
+<p><strong>2026-12-11 实测</strong>（真实调用，不是手写示例）。本文既给完整响应样例，也把对接时最容易踩的坑集中放在前面。</p>
+<hr>
+<h2 id="sec-1">阅读前必看（30 秒）</h2>
+<ol><li>所有 JSON 是 2026-12-11 用测试账号在 <code>https://api.xibuchantou.com</code> 实际调用得到的；字段结构可信，具体值随请求变化。</li><li><strong>示例里的素材组 / 素材 / 任务 ID（<code>group-…</code>、<code>asset-…</code>、<code>task_…</code>、<code>cgt-…</code>）属于测试账号，按账号隔离。复制到你自己的请求里会返回 <code>404 NotFound</code> / <code>asset_not_found</code>。请使用你自己创建的 ID。</strong></li><li>示例 URL 里的 <code>…</code> 是脱敏占位（签名参数），不是可下载地址；真实返回是完整、可直接下载的 URL。文中的 <code>RequestId</code> 同样不可复用。</li><li><strong>状态判断只看 <code>Status</code> / <code>status</code> / <code>data.status</code></strong>；<code>StatusText</code> / <code>status_text</code> / <code>Error.Hint</code> / <code>error.hint</code> 只用来展示给用户，不要用于程序分支（中文措辞可能调整）。</li><li>完整参数、计费、错误码、样片模式见接口文档：网页 <code>https://api.xibuchantou.com/market/docs/seedance-yys.html</code>，PDF <code>https://api.xibuchantou.com/market/docs/seedance-yys.pdf</code>。</li><li>按用途导航：只用素材库 → 一、二；用火山原生写法（<code>/api/v3/contents/generations/tasks</code>）→ 一、三；用通用写法（<code>/v1/video/generations</code>）→ 一、四（可选）；错误处理 → 五。</li><li>三套写法的字段命名不同（素材 <code>PascalCase</code>、原生 <code>snake_case</code>、通用 <code>snake_case</code> 且多一层 <code>data</code>），<strong>不要共用一个 Go struct 解析</strong>。</li></ol>
+<hr>
+<h2 id="sec-2">一、一页速查（建议先看）</h2>
+<h3>1.1 三套接口的状态对照</h3>
+<table><thead><tr><th>阶段</th><th>素材库</th><th>原生提交</th><th>原生查询</th><th>通用提交</th><th>通用查询</th></tr></thead><tbody><tr><td>刚提交</td><td><code>Processing</code></td><td><code>queued</code></td><td><code>queued</code></td><td><code>queued</code></td><td><code>SUBMITTED</code>（也可能出现 <code>NOT_START</code>）</td></tr><tr><td>处理中</td><td><code>Processing</code></td><td>—</td><td><code>running</code></td><td>—</td><td><code>QUEUED</code> / <code>IN_PROGRESS</code></td></tr><tr><td>成功</td><td><code>Active</code></td><td>—</td><td><code>succeeded</code></td><td>—</td><td><code>SUCCESS</code></td></tr><tr><td>失败</td><td><code>Failed</code></td><td>—</td><td><code>failed</code></td><td>—</td><td><code>FAILURE</code></td></tr><tr><td>取消 / 过期</td><td>—</td><td>—</td><td><code>cancelled</code> / <code>expired</code></td><td>—</td><td>—</td></tr></tbody></table>
+<blockquote>通用写法：提交返回 <code>queued</code>，查询返回 <code>SUBMITTED</code>，两者都表示「刚提交」，按语义映射即可。</blockquote>
+<p>比较规则（Go）：</p>
+<ul><li>素材 <code>Status</code> 大小写不固定（上游会返回 <code>Active</code> / <code>ACTIVE</code>、<code>Processing</code> / <code>PROCESSING</code>、<code>Failed</code> / <code>FAILED</code>），用 <code>strings.EqualFold</code>。</li><li>视频 <code>status</code> / <code>data.status</code> 统一 <code>strings.ToLower</code> 后比较。</li><li><strong>未知值一律按「处理中」继续轮询</strong>（例如 <code>NOT_START</code>），不要掉到 default 就提前结束。</li><li><code>failed</code> / <code>FAILURE</code>、<code>cancelled</code>、<code>expired</code> 都是结束状态，立即停止轮询。</li></ul>
+<h3>1.2 只信哪个字段（状态判断规则）</h3>
+<table><thead><tr><th>接口</th><th>用来判断的字段</th><th>不要用来判断的字段</th></tr></thead><tbody><tr><td>素材 <code>GetAsset</code> / <code>ListAssets</code></td><td><code>Result.Status</code></td><td><code>StatusText</code>（展示用）</td></tr><tr><td>原生查询</td><td><code>status</code></td><td><code>status_text</code>（展示用）</td></tr><tr><td>通用查询</td><td><strong>外层 <code>data.status</code></strong></td><td><code>data.data</code> 里的任何状态、<code>data.data.output.task_status</code>、<code>status_text</code>、<code>progress</code></td></tr></tbody></table>
+<p>两个容易误读的点：</p>
+<ul><li><strong>通用查询返回 <code>&quot;code&quot;: &quot;success&quot;</code> 只代表「这次查询调用成功」，不代表任务成功。</strong> 任务成败只看 <code>data.status</code>。</li><li><strong><code>data.data</code> 是上游原始任务对象，可能滞后</strong>：任务已经 <code>FAILURE</code> 时，里面的 <code>output.task_status</code> 仍可能是 <code>PENDING</code>。不要解析这一层判断状态；它只用于排查上游细节。</li></ul>
+<h3>1.3 ID 归属表</h3>
+<table><thead><tr><th>字段</th><th>是什么</th><th>用在哪</th></tr></thead><tbody><tr><td>通用 <code>task_id</code></td><td>本站任务 ID（<code>task_…</code>）</td><td>通用查询任务、对本站扣费</td></tr><tr><td>原生 <code>task_id</code> / <code>id</code></td><td><strong>官方任务 ID（<code>cgt-…</code>）</strong></td><td>与上游对账；原生查询接口两种 ID 都收</td></tr><tr><td><code>site_task_id</code></td><td>本站任务 ID（<code>task_…</code>）</td><td>站内查询 / 对账</td></tr><tr><td><code>upstream_task_id</code></td><td>官方任务 ID（<code>cgt-…</code>）</td><td>与上游对账</td></tr><tr><td><code>ResponseMetadata.RequestId</code></td><td>本站请求 ID（素材接口）</td><td>排障，与响应头 <code>X-Request-Id</code> 对应</td></tr><tr><td><code>ResponseMetadata.UpstreamRequestId</code></td><td>上游请求 ID（素材接口）</td><td>向供应商升级问题时用；可能缺省</td></tr><tr><td><code>error.request_id</code>（视频 HTTP 错误）</td><td><strong>本站</strong>请求 ID</td><td>与响应头 <code>X-Request-Id</code> 相同</td></tr><tr><td><code>request_id</code>（原生 / 通用 <code>data.data.request_id</code>）</td><td><strong>上游</strong>请求 ID</td><td>与上游对账</td></tr><tr><td>通用 <code>data.id</code></td><td>本站数据库自增 ID，<strong>不是任务 ID</strong></td><td>忽略</td></tr></tbody></table>
+<p>特别说明：原生写法返回的 <code>task_id</code> / <code>id</code> 是官方 <code>cgt-…</code>（不是本站 <code>task_</code>），只有 <code>site_task_id</code> 是本站 ID；存库请把两者分开。通用视频接口的 401 错误里 <code>error.code</code> 为空、<code>error.request_id</code> 是本站请求 ID（形如 <code>2026121110452768…</code>），与原生任务对象里的上游 UUID 不同，不要混用。</p>
+<h3>1.4 地址与有效期</h3>
+<table><thead><tr><th>地址</th><th>有效期</th><th>过期后怎么办</th></tr></thead><tbody><tr><td><code>CreateAsset</code> 的源 URL</td><td>只需在登记和处理期间可访问（带签名的临时 URL 也可以）；变 <code>ACTIVE</code> 后素材已转存，源地址失效不影响</td><td>—</td></tr><tr><td><code>GetAsset</code> / <code>ListAssets</code> 返回的素材 URL</td><td>签名 URL，示例 <code>X-Amz-Expires=43200</code>（约 12 小时）</td><td>重新 <code>GetAsset</code> 取新地址；生成视频优先用 <code>asset://素材ID</code></td></tr><tr><td><code>/v1/api/asset/upload</code> 返回的 URL</td><td>72 小时</td><td>重新上传，或登记成素材</td></tr><tr><td>成片 <code>result_url</code> / <code>content.video_url</code></td><td>24 小时（示例 <code>X-Tos-Expires=86400</code>）</td><td>尽快下载转存到自己的存储</td></tr><tr><td><code>asset://素材ID</code></td><td>素材对象长期有效（除非删除）</td><td>长期引用用这个，不要存签名 URL</td></tr></tbody></table>
+<p>补充：<code>execution_expires_after</code>（默认 <code>172800</code> 秒 = 48 小时）是<strong>任务最长等待 / 保留时间</strong>，不是视频 URL 有效期；视频 URL 仍是 24 小时。</p>
+<h3>1.5 轮询与重试</h3>
+<ul><li><strong>素材</strong>：每 2–5 秒查一次，最多等 5–10 分钟。超过 10 分钟仍 <code>Processing</code>：停止轮询，检查源 URL（公网直链、直接返回 200、Content-Type 正确），必要时删除重建，不要无限轮询。</li><li><strong>视频</strong>：每 5–10 秒（或 10–20 秒）查一次；一般 1–5 分钟，排队 / 高峰更久，建议客户端超时 30 分钟（可配置）。结束状态立即停止。</li><li><strong>提交任务没有幂等键</strong>：POST 超时或 5xx 不要直接重试，先用原生任务列表（<code>page_num</code> / <code>page_size</code>）确认是否已经创建，否则可能重复扣费。</li><li><strong>GET 查询</strong>遇 5xx / 网络错误可重试；429 用指数退避（1s / 2s / 4s，最多 3–5 次）。</li><li><strong>失败任务不要原样重复提交</strong>：先看 <code>error</code> / <code>hint</code>，改参数后再提交。</li></ul>
+<h3>1.6 错误矩阵（HTTP → 看哪里 → 是否重试）</h3>
+<table><thead><tr><th>HTTP</th><th>典型场景</th><th>素材接口看</th><th>视频接口看</th><th>是否重试</th></tr></thead><tbody><tr><td>400</td><td>参数错误、缺参数、版本错、文件超限、素材未就绪</td><td><code>ResponseMetadata.Error.Code</code></td><td><code>error.code</code> / <code>error.param</code></td><td>否，改参数</td></tr><tr><td>401</td><td>令牌无效或禁用</td><td><code>InvalidToken</code></td><td><code>AuthenticationError</code>（原生）/ <code>error.code</code> 为空（通用）</td><td>否，换令牌</td></tr><tr><td>404</td><td>素材 / 任务 / 模型不存在或无权</td><td><code>NotFound</code></td><td><code>TaskNotFound</code> / <code>InvalidEndpointOrModel.NotFound</code></td><td>否，检查 ID / 权限</td></tr><tr><td>409</td><td>素材通道不一致；任务生成中不能取消</td><td><code>AssetProviderMismatch</code></td><td><code>InvalidAction.TaskRunning</code></td><td>按提示处理，不盲目重试</td></tr><tr><td>413</td><td>请求体 / 文件过大</td><td><code>FileTooLarge</code> / <code>RequestEntityTooLarge</code></td><td>同左</td><td>减小体积（视频请求体 64MB、素材 JSON 1MB、上传 30MB）</td></tr><tr><td>415</td><td>缺 <code>Content-Type: application/json</code></td><td>空 code</td><td>同左</td><td>加请求头</td></tr><tr><td>429</td><td>限流（火山素材库 300 RPM / 平台并发）</td><td><code>TooManyRequests</code></td><td>同左</td><td>指数退避</td></tr><tr><td>5xx</td><td>上游 / 网关错误</td><td>看 body、<code>X-Request-Id</code></td><td>查看看 body、<code>X-Request-Id</code></td><td>查询可重试；提交不要盲目重试</td></tr></tbody></table>
+<hr>
+<h2 id="sec-3">二、素材库</h2>
+<p>统一入口：<code>POST /v1/api/asset?Action={Action}&amp;Version=2024-01-01</code> 请求头：<code>Authorization: Bearer sk-你的令牌</code>、<code>Content-Type: application/json</code></p>
+<h3>2.1 最小字段表</h3>
+<table><thead><tr><th>Action</th><th>字段</th><th>必填</th><th>说明</th></tr></thead><tbody><tr><td><code>CreateAssetGroup</code></td><td><code>Name</code></td><td>是</td><td>素材组名</td></tr><tr><td></td><td><code>Description</code></td><td>否</td><td>说明</td></tr><tr><td></td><td><code>GroupType</code> / <code>ProjectName</code></td><td>否</td><td>默认 <code>AIGC</code> / <code>default</code>，一般不用填</td></tr><tr><td></td><td><code>AssetProvider</code></td><td>否</td><td><code>volcengine</code> = 火山素材库；不传 = 天翼云。建组时指定，后续素材默认跟随该组</td></tr><tr><td><code>CreateAsset</code></td><td><code>GroupId</code></td><td>是</td><td>素材组 ID</td></tr><tr><td></td><td><code>AssetType</code></td><td>是</td><td><code>Image</code> / <code>Video</code> / <code>Audio</code>（首字母大写）</td></tr><tr><td></td><td><code>URL</code></td><td>是</td><td>公网直链</td></tr><tr><td></td><td><code>Name</code></td><td>否</td><td>素材名</td></tr><tr><td></td><td><code>AssetProvider</code></td><td>否</td><td><code>volcengine</code> = 火山素材库；不传按素材组的通道（默认天翼云）</td></tr><tr><td><code>GetAsset</code></td><td><code>Id</code></td><td>是</td><td>素材 ID</td></tr><tr><td><code>ListAssets</code></td><td><code>GroupId</code> 或 <code>Filter.GroupIds</code></td><td>否</td><td>不填 = 你的全部素材</td></tr><tr><td></td><td><code>PageNumber</code> / <code>PageSize</code></td><td>否</td><td>从 1 开始；<code>PageSize</code> ≤ 100（默认 20）</td></tr></tbody></table>
+<h3>2.2 建素材组 CreateAssetGroup</h3>
+<p>请求：</p>
+<pre><code>{&quot;Name&quot;: &quot;示例-响应样例&quot;, &quot;Description&quot;: &quot;给客户演示用的示例素材组&quot;}</code></pre>
+<p>响应 HTTP 200：</p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {
+    &quot;RequestId&quot;: &quot;51c0ead4628cbaa45fc889dceba7d84b&quot;,
+    &quot;Action&quot;: &quot;CreateAssetGroup&quot;,
+    &quot;Version&quot;: &quot;2024-01-01&quot;,
+    &quot;Service&quot;: &quot;ark&quot;,
+    &quot;Region&quot;: &quot;cn-beijing&quot;,
+    &quot;UpstreamRequestId&quot;: &quot;e16f3749-bebd-49ba-b9e7-e7ceb223bce2&quot;
+  },
+  &quot;Result&quot;: {&quot;Id&quot;: &quot;group-20261211182836-4wisb&quot;}
+}</code></pre>
+<h3>2.3 登记素材 CreateAsset</h3>
+<p>请求（<code>GroupId</code> 换成你自己的）：</p>
+<pre><code>{&quot;GroupId&quot;: &quot;group-你的素材组&quot;, &quot;AssetType&quot;: &quot;Image&quot;,
+ &quot;URL&quot;: &quot;https://你的公网地址/photo.jpg&quot;, &quot;Name&quot;: &quot;示例-风景图&quot;}</code></pre>
+<p>响应 HTTP 200：</p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {
+    &quot;RequestId&quot;: &quot;95d443974f1a4785b8dda9a6b0084226&quot;,
+    &quot;Action&quot;: &quot;CreateAsset&quot;,
+    &quot;Version&quot;: &quot;2024-01-01&quot;,
+    &quot;Service&quot;: &quot;ark&quot;,
+    &quot;Region&quot;: &quot;cn-beijing&quot;,
+    &quot;UpstreamRequestId&quot;: &quot;ea346c3c-09e4-41e6-9989-c1e0301817a0&quot;
+  },
+  &quot;Result&quot;: {&quot;Id&quot;: &quot;asset-20261211182838-pmqsb&quot;}
+}</code></pre>
+<p><strong>HTTP 200 + <code>Result.Id</code> 只代表「上游已受理登记」，不代表素材可用。</strong> 素材是异步处理的，按下面决策树处理：</p>
+<pre><code>CreateAsset
+├─ HTTP 400（预检 / 参数校验）：请求被拒，未创建
+│    看 ResponseMetadata.Error.Code：
+│    InvalidParameter.URL          → 地址不可访问（4xx/5xx、本站文件不存在）
+│    InvalidParameter.Format       → 内容不是图片/视频/音频（网页、下载页等）
+│    InvalidParameter.TypeMismatch → 内容类型与 AssetType 不符
+│    处理：修改 URL / AssetType 后重新创建
+│
+└─ HTTP 200 + Result.Id：已受理 → 轮询 GetAsset
+     Processing → 继续等（2–5 秒一次，最多 5–10 分钟）
+     Active     → 可用，生成视频时写 asset://素材ID
+     Failed     → 处理失败，看 Result.Error.Code / Message / Hint（见 2.3.1）</code></pre>
+<p>要点：</p>
+<ul><li>401（令牌）、413（请求体 / 文件过大）、415、429 等错误见 1.6 错误矩阵，按矩阵处理（401 换令牌、413 减小体积、429 指数退避）。</li><li>源 URL 只需要在登记和处理期间可访问，带签名的临时 URL 也可以；变 <code>ACTIVE</code> 后素材已转存，源地址失效不影响使用。</li><li>预检超时或拿不准时会放行，所以 <strong>HTTP 200 之后仍可能失败</strong>，必须轮询 <code>GetAsset</code> 确认。</li><li>超过 10 分钟仍 <code>Processing</code>：停止轮询，检查源 URL 后删除重建。</li></ul>
+<h4>2.3.1 素材处理失败码</h4>
+<table><thead><tr><th><code>Error.Code</code></th><th>含义</th><th>是否可重试</th><th>怎么修</th></tr></thead><tbody><tr><td><code>DownloadFailed</code></td><td>上游下载源 URL 失败（连不上、404、403、超时）</td><td>修好后重试</td><td>公网直链、不用登录、不跳网页、无防盗链、源站稳定</td></tr><tr><td><code>FormatUndetectable</code></td><td>识别不出图片 / 视频 / 音频</td><td>换文件后重试</td><td>URL 直接指向媒体文件，不是网页或下载页</td></tr><tr><td><code>TypeMismatch</code></td><td>实际类型与 <code>AssetType</code> 不符</td><td>改参数后重试</td><td>修改 <code>AssetType</code> 或更换素材</td></tr><tr><td>内容安全类</td><td>未通过上游内容审核</td><td>换素材</td><td>审核策略由上游决定</td></tr></tbody></table>
+<h3>2.4 查素材 GetAsset（三种状态完整响应）</h3>
+<p>请求：</p>
+<pre><code>{&quot;Id&quot;: &quot;asset-你的素材ID&quot;}</code></pre>
+<h4>处理中（Processing）</h4>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {
+    &quot;RequestId&quot;: &quot;458df65e04acbfcddbf68f0ef0ee3d9d&quot;,
+    &quot;Action&quot;: &quot;GetAsset&quot;,
+    &quot;Version&quot;: &quot;2024-01-01&quot;,
+    &quot;Service&quot;: &quot;ark&quot;,
+    &quot;Region&quot;: &quot;cn-beijing&quot;,
+    &quot;UpstreamRequestId&quot;: &quot;d6c9e4f6-6da1-4afe-b3da-69362155865c&quot;
+  },
+  &quot;Result&quot;: {
+    &quot;Id&quot;: &quot;asset-20261211182838-pmqsb&quot;,
+    &quot;GroupId&quot;: &quot;group-20261211182836-4wisb&quot;,
+    &quot;Status&quot;: &quot;Processing&quot;,
+    &quot;AssetType&quot;: &quot;Image&quot;,
+    &quot;Name&quot;: &quot;示例-风景图&quot;,
+    &quot;URL&quot;: &quot;https://picsum.photos/id/1015/800/600.jpg&quot;,
+    &quot;Error&quot;: {&quot;Code&quot;: &quot;&quot;, &quot;Message&quot;: &quot;&quot;},
+    &quot;CreateTime&quot;: &quot;2026-12-11T10:28:38Z&quot;,
+    &quot;UpdateTime&quot;: &quot;2026-12-11T10:28:38Z&quot;,
+    &quot;StatusText&quot;: &quot;处理中：素材还在转存 / 审核，请继续轮询 GetAsset&quot;
+  }
+}</code></pre>
+<blockquote>处理中时 <code>URL</code> 显示的是你提交的源地址；<code>ACTIVE</code> 后会变成素材库内的可下载地址（见下）。</blockquote>
+<h4>可用（Active）</h4>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {
+    &quot;RequestId&quot;: &quot;ae6467d78e1e351b6f5d097414c43fbd&quot;,
+    &quot;Action&quot;: &quot;GetAsset&quot;,
+    &quot;Version&quot;: &quot;2024-01-01&quot;,
+    &quot;Service&quot;: &quot;ark&quot;,
+    &quot;Region&quot;: &quot;cn-beijing&quot;,
+    &quot;UpstreamRequestId&quot;: &quot;5669c2ed-3aca-46aa-a6e8-4baeaea07590&quot;
+  },
+  &quot;Result&quot;: {
+    &quot;Id&quot;: &quot;asset-20261211182838-pmqsb&quot;,
+    &quot;GroupId&quot;: &quot;group-20261211182836-4wisb&quot;,
+    &quot;Status&quot;: &quot;Active&quot;,
+    &quot;AssetType&quot;: &quot;Image&quot;,
+    &quot;Name&quot;: &quot;示例-风景图&quot;,
+    &quot;URL&quot;: &quot;https://zhenjiang1.zos.ctyun.cn/bucket-9923/seedance/materials/…/attempt-1?X-Amz-Algorithm=AWS4-HMAC-SHA256&amp;X-Amz-Credential=…&amp;X-Amz-Expires=43200&amp;X-Amz-Signature=…&quot;,
+    &quot;Error&quot;: {&quot;Code&quot;: &quot;&quot;, &quot;Message&quot;: &quot;&quot;},
+    &quot;CreateTime&quot;: &quot;2026-12-11T10:28:38Z&quot;,
+    &quot;UpdateTime&quot;: &quot;2026-12-11T10:28:52Z&quot;,
+    &quot;StatusText&quot;: &quot;可用：生成视频时在 content 里写 asset://素材ID&quot;
+  }
+}</code></pre>
+<p>生成视频时引用：<code>asset://asset-20261211182838-pmqsb</code>。<strong>不要长期保存这个签名 URL</strong>（约 12 小时过期），长期引用用 <code>asset://</code>。</p>
+<h4>处理失败（Failed）</h4>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {
+    &quot;RequestId&quot;: &quot;266a9e53ca4ce7594381a1a9fef2430d&quot;,
+    &quot;Action&quot;: &quot;GetAsset&quot;,
+    &quot;Version&quot;: &quot;2024-01-01&quot;,
+    &quot;Service&quot;: &quot;ark&quot;,
+    &quot;Region&quot;: &quot;cn-beijing&quot;,
+    &quot;UpstreamRequestId&quot;: &quot;86646b79-b751-471e-ad34-b7bd4c0695e3&quot;
+  },
+  &quot;Result&quot;: {
+    &quot;Id&quot;: &quot;asset-20261211182620-v8lwu&quot;,
+    &quot;GroupId&quot;: &quot;group-20261118145521-l8rz6&quot;,
+    &quot;Status&quot;: &quot;Failed&quot;,
+    &quot;AssetType&quot;: &quot;Image&quot;,
+    &quot;Name&quot;: &quot;example-failed-20261211&quot;,
+    &quot;URL&quot;: &quot;https://httpbin.org/drip?duration=9&amp;numbytes=10&amp;code=200&quot;,
+    &quot;Error&quot;: {
+      &quot;Code&quot;: &quot;FormatUndetectable&quot;,
+      &quot;Message&quot;: &quot;无法识别素材格式，可能文件损坏或格式异常。&quot;,
+      &quot;Hint&quot;: &quot;上游无法识别文件格式：地址返回的可能是网页 / HTML、文件损坏或格式异常。请确认 URL 直接指向图片（jpg/png/webp/gif/bmp/heic）、视频（mp4/mov/webm）或音频（mp3/wav/m4a/aac/ogg/flac）文件。&quot;
+    },
+    &quot;CreateTime&quot;: &quot;2026-12-11T10:26:20Z&quot;,
+    &quot;UpdateTime&quot;: &quot;2026-12-11T10:26:42Z&quot;,
+    &quot;StatusText&quot;: &quot;处理失败：素材没有入库、不能使用；具体原因见 Error&quot;
+  }
+}</code></pre>
+<blockquote>这个失败素材示例已删除（<code>asset-20261211182620-v8lwu</code> 是测试账号的 ID，查不到属正常）。<strong>Failed 时 <code>URL</code> 仍是源地址，素材没有入库，不能下载或引用；以 <code>Error.Code</code> 为准。</strong></blockquote>
+<blockquote>补充：素材接口 400 文案里的「不过期」以 1.4 为准——带签名的临时 URL 只要在登记和处理期间有效即可（<code>ACTIVE</code> 后素材已转存，源地址失效不影响）。</blockquote>
+<h3>2.5 列出素材 ListAssets</h3>
+<p>请求：</p>
+<pre><code>{&quot;GroupId&quot;: &quot;group-你的素材组&quot;, &quot;PageNumber&quot;: 1, &quot;PageSize&quot;: 20}</code></pre>
+<p>响应 HTTP 200（每条结构与 GetAsset 的 <code>Result</code> 相同）：</p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {
+    &quot;RequestId&quot;: &quot;e8f5604206383e5ce095807b79ff95c5&quot;,
+    &quot;Action&quot;: &quot;ListAssets&quot;,
+    &quot;Version&quot;: &quot;2024-01-01&quot;,
+    &quot;Service&quot;: &quot;ark&quot;,
+    &quot;Region&quot;: &quot;cn-beijing&quot;,
+    &quot;UpstreamRequestId&quot;: &quot;5a371743-6523-48b4-927d-65baeda71dc2&quot;
+  },
+  &quot;Result&quot;: {
+    &quot;Items&quot;: [
+      {
+        &quot;Id&quot;: &quot;asset-20261211182838-pmqsb&quot;,
+        &quot;GroupId&quot;: &quot;group-20261211182836-4wisb&quot;,
+        &quot;Status&quot;: &quot;Active&quot;,
+        &quot;AssetType&quot;: &quot;Image&quot;,
+        &quot;Name&quot;: &quot;示例-风景图&quot;,
+        &quot;URL&quot;: &quot;https://zhenjiang1.zos.ctyun.cn/…?X-Amz-Signature=…&quot;,
+        &quot;Error&quot;: {&quot;Code&quot;: &quot;&quot;, &quot;Message&quot;: &quot;&quot;},
+        &quot;CreateTime&quot;: &quot;2026-12-11T10:28:38Z&quot;,
+        &quot;UpdateTime&quot;: &quot;2026-12-11T10:28:52Z&quot;,
+        &quot;StatusText&quot;: &quot;可用：生成视频时在 content 里写 asset://素材ID&quot;
+      }
+    ],
+    &quot;PageNumber&quot;: 1,
+    &quot;PageSize&quot;: 20,
+    &quot;TotalCount&quot;: 1
+  }
+}</code></pre>
+<h3>2.6 删除 / 改名</h3>
+<p><code>DeleteAsset</code> 成功返回空结果：</p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;131db8501b9b5bfb50e1c45638a894e9&quot;, &quot;Action&quot;: &quot;DeleteAsset&quot;,
+                       &quot;Version&quot;: &quot;2024-01-01&quot;, &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;,
+                       &quot;UpstreamRequestId&quot;: &quot;8126b1e3-e19b-42c1-a6e8-4fabc0d1c303&quot;},
+  &quot;Result&quot;: {}
+}</code></pre>
+<p><code>UpdateAsset</code>（改名）：素材要 <code>ACTIVE</code> 才能改；刚登记还在 <code>PROCESSING</code> 时本站会先等它变 <code>ACTIVE</code>（最多 15 秒），还没好返回 400 <code>C400999</code>。</p>
+<h3>2.7 上传文件 / 按链接转存（本站提供）</h3>
+<p><code>POST /v1/api/asset/upload</code>：上传文件（≤ 30MB）或 JSON <code>{&quot;URL&quot;: &quot;https://…&quot;}</code> 转存，返回 72 小时有效的地址；带 <code>GroupId</code> 时顺手登记成素材。</p>
+<p>实测（上传一张 66 字节 PNG，未带 GroupId）：</p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;9467af76a2eb7cb58455d072dadcc1a4&quot;, &quot;Action&quot;: &quot;Upload&quot;,
+                       &quot;Version&quot;: &quot;2024-01-01&quot;, &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;},
+  &quot;Result&quot;: {
+    &quot;URL&quot;: &quot;https://api.xibuchantou.com/files/e8974055…png&quot;,
+    &quot;Bytes&quot;: 66,
+    &quot;ContentType&quot;: &quot;image/png&quot;,
+    &quot;ExpiresAt&quot;: 1797244776,
+    &quot;Registered&quot;: false,
+    &quot;Hint&quot;: &quot;只换了公网地址，没有登记成素材（请求没带 GroupId）。要登记：查询串加 GroupId=素材组ID 重新上传，或拿这个 URL 调 CreateAsset；也可以直接把 URL 填进生成请求的 content&quot;
+  }
+}</code></pre>
+<h3>2.8 真人认证（如使用）</h3>
+<p><code>CreateVisualValidateSession</code> 返回 <code>H5Link</code>（<strong>约 120 秒内打开</strong>）与 <code>BytedToken</code>：</p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;52355ac5d27a911b7d9592bfcf78bc47&quot;,
+                       &quot;Action&quot;: &quot;CreateVisualValidateSession&quot;, &quot;Version&quot;: &quot;2024-01-01&quot;,
+                       &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;,
+                       &quot;UpstreamRequestId&quot;: &quot;202612111038069366596628268d9d6kQKtLbIp&quot;},
+  &quot;Result&quot;: {
+    &quot;BytedToken&quot;: &quot;2026121118381015ABA0934067B5853F9B&quot;,
+    &quot;H5Link&quot;: &quot;https://ark.volcengine.com/region:cn-beijing/mobile/livenees-face-manage/authorization?…&quot;,
+    &quot;expiresIn&quot;: 120
+  }
+}</code></pre>
+<p>随后每 3 秒查 <code>GetVisualValidateResult</code>，按 <code>Result.state</code> 判断：</p>
+<p><strong>等待中（实测）：</strong></p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;d9e14a7ec40a04d27dc2d8dbb1d5682e&quot;,
+                       &quot;Action&quot;: &quot;GetVisualValidateResult&quot;, &quot;Version&quot;: &quot;2024-01-01&quot;,
+                       &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;},
+  &quot;Result&quot;: {
+    &quot;state&quot;: &quot;PENDING&quot;,
+    &quot;ElapsedSeconds&quot;: 1,
+    &quot;RetryAfter&quot;: 3,
+    &quot;ExpiresAt&quot;: 1796986090,
+    &quot;Message&quot;: &quot;等待用户扫码完成真人认证（H5 链接需在创建后约 120 秒内打开），请每 3 秒查询一次&quot;
+  }
+}</code></pre>
+<p><strong>认证完成：</strong></p>
+<pre><code>{&quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;…&quot;, &quot;Action&quot;: &quot;GetVisualValidateResult&quot;, &quot;…&quot;: &quot;…&quot;},
+ &quot;Result&quot;: {&quot;state&quot;: &quot;OK&quot;, &quot;body&quot;: &quot;group-20261118160831-r2wqd&quot;}}</code></pre>
+<p><strong>已过期（建会话后 10 分钟仍未完成）：</strong></p>
+<pre><code>{&quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;173be54a79e8d982812afe01b25cc64d&quot;, &quot;Action&quot;: &quot;GetVisualValidateResult&quot;,
+                      &quot;Version&quot;: &quot;2024-01-01&quot;, &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;},
+ &quot;Result&quot;: {&quot;state&quot;: &quot;EXPIRED&quot;, &quot;ElapsedSeconds&quot;: 621,
+            &quot;Message&quot;: &quot;会话已过期：创建后 10 分钟内没有完成真人认证。请停止轮询，重新调用 CreateVisualValidateSession 获取新链接&quot;}}</code></pre>
+<blockquote><code>CreateVisualValidateSession</code> 的真实响应里同一字段有大小写两份（<code>BytedToken</code> / <code>bytedToken</code>、<code>H5Link</code> / <code>h5Link</code>），任选其一解析即可；本站两种都返回。</blockquote>
+<p>要点：</p>
+<ul><li><code>PENDING</code> 继续查（按 <code>RetryAfter</code>，默认 3 秒）；<code>OK</code> 完成；<code>EXPIRED</code> 停止轮询、重新建会话；其他值视为失败，停止。</li><li>用户在 H5 页面看到认证失败时，直接重新建会话，不必等到 <code>EXPIRED</code>。</li><li>同一个 <code>BytedToken</code> 过期后不会恢复，不要无限轮询。</li><li>认证通过返回的素材组 ID 目前在本线路素材库里可能查不到（2026-11-18 实测 404），如何使用以官方答复为准。</li></ul>
+<h3>2.9 素材通道与分页</h3>
+<ul><li>默认通道是天翼云对象存储（素材并发不限）；请求 JSON 顶层加 <code>&quot;AssetProvider&quot;: &quot;volcengine&quot;</code> 走火山原生素材库（限 300 RPM）。</li><li>同一个素材组 / 素材的查询、修改、删除要使用同一通道，否则返回 <code>409 AssetProviderMismatch</code>。</li><li><code>ListAssetGroups</code> / <code>ListAssets</code> 分页：<code>PageNumber</code> 从 1 开始、<code>PageSize</code> ≤ 100。</li></ul>
+<hr>
+<h2 id="sec-4">三、火山原生写法（<code>/api/v3/contents/generations/tasks</code>）</h2>
+<p>适合已按火山方舟官方接口 / SDK 写好的代码：把 <code>base_url</code> 设成 <code>https://api.xibuchantou.com/api/v3</code>、<code>api_key</code> 填本站令牌即可。</p>
+<h3>3.1 默认值（不写这些参数时）</h3>
+<table><thead><tr><th>参数</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td><code>resolution</code></td><td><code>720p</code></td><td>不写按 720p 出片 / 预扣</td></tr><tr><td><code>ratio</code></td><td><code>16:9</code></td><td></td></tr><tr><td><code>duration</code></td><td>2.0 默认 5 秒；2.5 按模型默认（约 5 秒）</td><td><code>-1</code> = 模型上限（2.0 15 秒、2.5 30 秒）预扣，完成后多退少补</td></tr><tr><td><code>generate_audio</code></td><td><code>true</code></td><td><strong>不要声音必须显式写 <code>false</code></strong></td></tr><tr><td><code>watermark</code></td><td><code>false</code></td><td></td></tr><tr><td><code>return_last_frame</code></td><td><code>false</code></td><td></td></tr><tr><td><code>draft</code></td><td><code>false</code></td><td>仅 2.5 支持。样片模式（先出 480p 预览，再用 <code>draft_task</code> 转成片、样片 14 天有效）的完整流程见接口文档 8.6</td></tr><tr><td><code>output_format</code></td><td><code>mp4</code></td><td>仅 2.5</td></tr><tr><td><code>seed</code></td><td><code>-1</code></td><td></td></tr></tbody></table>
+<p>写清 <code>resolution</code> 和 <code>duration</code> 时，预扣与实扣基本一致；不写会导致预扣偏大，完成后退差。</p>
+<h3>3.2 提交任务</h3>
+<p><code>POST /api/v3/contents/generations/tasks</code></p>
+<p>请求：</p>
+<pre><code>{
+  &quot;model&quot;: &quot;doubao-seedance-2-0-260128&quot;,
+  &quot;content&quot;: [{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: &quot;海边的灯塔在黄昏中亮起，镜头缓慢环绕&quot;}],
+  &quot;resolution&quot;: &quot;480p&quot;, &quot;ratio&quot;: &quot;16:9&quot;, &quot;duration&quot;: 4, &quot;generate_audio&quot;: false
+}</code></pre>
+<p>响应 HTTP 200：</p>
+<pre><code>{
+  &quot;id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;task_id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;site_task_id&quot;: &quot;task_pokINI0vOWelkKzpsH8TyeGpZWhLFFY7&quot;,
+  &quot;status&quot;: &quot;queued&quot;,
+  &quot;status_text&quot;: &quot;排队中：任务已提交，等待上游开始生成，请继续轮询&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261211182810-yl3ea&quot;
+}</code></pre>
+<h3>3.3 查询任务</h3>
+<p><code>GET /api/v3/contents/generations/tasks/{id}</code>（官方 <code>cgt-…</code> 或本站 <code>task_…</code> 都可以）</p>
+<h4>排队中（queued）</h4>
+<pre><code>{
+  &quot;id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;model&quot;: &quot;doubao-seedance-2-0-260128&quot;,
+  &quot;request_id&quot;: &quot;aab01e7c-0721-974b-8fef-01e0a14707f5&quot;,
+  &quot;task_id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;site_task_id&quot;: &quot;task_pokINI0vOWelkKzpsH8TyeGpZWhLFFY7&quot;,
+  &quot;status&quot;: &quot;queued&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;status_text&quot;: &quot;排队中：任务已提交，等待上游开始生成，请继续轮询&quot;
+}</code></pre>
+<h4>成功（succeeded）</h4>
+<pre><code>{
+  &quot;content&quot;: {
+    &quot;video_url&quot;: &quot;https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedance-2-0/…mp4?X-Tos-Algorithm=…&amp;X-Tos-Expires=86400&amp;X-Tos-Signature=…&quot;
+  },
+  &quot;created_at&quot;: 1796984895,
+  &quot;draft&quot;: false,
+  &quot;duration&quot;: 4,
+  &quot;execution_expires_after&quot;: 172800,
+  &quot;framespersecond&quot;: 24,
+  &quot;generate_audio&quot;: false,
+  &quot;id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;model&quot;: &quot;doubao-seedance-2-0-260128&quot;,
+  &quot;output_format&quot;: &quot;mp4&quot;,
+  &quot;priority&quot;: 0,
+  &quot;ratio&quot;: &quot;16:9&quot;,
+  &quot;resolution&quot;: &quot;480p&quot;,
+  &quot;seed&quot;: 77332,
+  &quot;service_tier&quot;: &quot;default&quot;,
+  &quot;status&quot;: &quot;succeeded&quot;,
+  &quot;task_id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;updated_at&quot;: 1796985019,
+  &quot;usage&quot;: {
+    &quot;SR&quot;: &quot;480p&quot;,
+    &quot;audio&quot;: false,
+    &quot;completion_tokens&quot;: 40594,
+    &quot;duration&quot;: 4,
+    &quot;ratio&quot;: &quot;16:9&quot;,
+    &quot;total_tokens&quot;: 40594
+  },
+  &quot;site_task_id&quot;: &quot;task_pokINI0vOWelkKzpsH8TyeGpZWhLFFY7&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261211182810-yl3ea&quot;,
+  &quot;status_text&quot;: &quot;已完成：视频可下载（见 content.video_url / result_url）&quot;
+}</code></pre>
+<blockquote>原生写法的 <code>status_text</code> 是上游文案，提到 <code>result_url</code>，但原生响应没有该字段——原生请取 <code>content.video_url</code>。</blockquote>
+<h4>失败（failed）</h4>
+<pre><code>{
+  &quot;id&quot;: &quot;cgt-20261203230013-dpvo6&quot;,
+  &quot;model&quot;: &quot;doubao-seedance-2-0-260128&quot;,
+  &quot;request_id&quot;: &quot;963cb46e-8c16-951e-87a2-3f4b6af59155&quot;,
+  &quot;task_id&quot;: &quot;cgt-20261203230013-dpvo6&quot;,
+  &quot;site_task_id&quot;: &quot;task_FnG93YbJfp1G8wmfDpxzF4DqhbJUBl2h&quot;,
+  &quot;status&quot;: &quot;failed&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261203230013-dpvo6&quot;,
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;TaskFailed&quot;,
+    &quot;message&quot;: &quot;Upstream task not found&quot;,
+    &quot;hint&quot;: &quot;上游找不到该任务（可能任务已过期或被上游清理）；如有预扣，费用会按实际退回&quot;
+  },
+  &quot;status_text&quot;: &quot;失败：视频没有生成，原因见 error；预扣费用会按实际退还&quot;
+}</code></pre>
+<p>关于失败码：<code>error.code</code> 优先是上游错误码（如 <code>OutputVideoSensitiveContentDetected.PolicyViolation</code>），上游没给时用 <code>TaskFailed</code>；<code>error.message</code> 是上游原文；<code>hint</code> 是可操作建议。</p>
+<h3>3.4 列表 / 取消 / 回调</h3>
+<ul><li><strong>列表</strong>：<code>GET /api/v3/contents/generations/tasks?page_num=1&amp;page_size=20&amp;filter.status=succeeded</code>，支持 <code>filter.task_ids</code>、<code>filter.model</code>。</li><li><strong>取消</strong>：<code>DELETE /api/v3/contents/generations/tasks/{id}</code>。<code>queued</code> 可取消并全额退回；<code>running</code> 返回 409；<code>succeeded</code> / <code>failed</code> 等终态只能删除记录。</li><li><strong>回调</strong>：提交时传 <code>callback_url</code>，任务状态变化时本站向该地址 POST 一次与查询接口相同的任务对象；结束状态 5 秒内没收到 2xx 会重试，共 3 次。</li></ul>
+<h3>3.5 字段与通用写法的差异</h3>
+<ul><li>原生 <code>status</code> 是小写（<code>queued</code> / <code>running</code> / <code>succeeded</code> / <code>failed</code> / <code>cancelled</code> / <code>expired</code>）。</li><li>原生 <code>id</code> / <code>task_id</code> 都是官方 <code>cgt-…</code>；<code>site_task_id</code> 是本站 <code>task_…</code>。</li><li>原生没有外层 <code>code</code> / <code>data</code> 信封。</li></ul>
+<hr>
+<h2 id="sec-5">四、通用写法 <code>/v1/video/generations</code>（可选）</h2>
+<p>如果你不是按火山官方接口写的，用这一套。<strong>注意：返回多一层 <code>data</code> 信封，且外层 <code>code=success</code> 只代表查询调用成功。</strong></p>
+<h3>4.1 提交</h3>
+<p>请求：</p>
+<pre><code>{
+  &quot;model&quot;: &quot;doubao-seedance-2-0-260128&quot;,
+  &quot;prompt&quot;: &quot;海边的灯塔在黄昏中亮起，镜头缓慢环绕&quot;,
+  &quot;metadata&quot;: {&quot;resolution&quot;: &quot;480p&quot;, &quot;ratio&quot;: &quot;16:9&quot;, &quot;duration&quot;: 4, &quot;generate_audio&quot;: false}
+}</code></pre>
+<p>响应 HTTP 200：</p>
+<pre><code>{
+  &quot;created_at&quot;: 1796984863,
+  &quot;id&quot;: &quot;task_cPV315SvQFo42NkH1oJjzzIQ34mKvhOr&quot;,
+  &quot;model&quot;: &quot;doubao-seedance-2-0-260128&quot;,
+  &quot;status&quot;: &quot;queued&quot;,
+  &quot;status_text&quot;: &quot;排队中：任务已提交、等待上游开始生成，请继续轮询&quot;,
+  &quot;task_id&quot;: &quot;task_cPV315SvQFo42NkH1oJjzzIQ34mKvhOr&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261211182738-my04y&quot;
+}</code></pre>
+<h3>4.2 查询</h3>
+<p><code>GET /v1/video/generations/{task_id}</code></p>
+<blockquote>以下「排队中 / 成功 / 失败」来自不同任务（仅展示字段结构），<code>task_id</code> 不同是正常的。</blockquote>
+<h4>排队中（SUBMITTED）</h4>
+<pre><code>{
+  &quot;code&quot;: &quot;success&quot;,
+  &quot;data&quot;: {
+    &quot;action&quot;: &quot;text_to_video&quot;,
+    &quot;created_at&quot;: 1796984863,
+    &quot;data&quot;: {
+      &quot;id&quot;: &quot;cgt-20261211182738-my04y&quot;,
+      &quot;model&quot;: &quot;doubao-seedance-2-0-s1-nd&quot;,
+      &quot;output&quot;: {&quot;task_id&quot;: &quot;cgt-20261211182738-my04y&quot;, &quot;task_status&quot;: &quot;PENDING&quot;},
+      &quot;request_id&quot;: &quot;57288af5-3fe8-94e6-bb74-2185e6360bd0&quot;
+    },
+    &quot;fail_reason&quot;: &quot;&quot;,
+    &quot;finish_time&quot;: 0,
+    &quot;progress&quot;: &quot;0%&quot;,
+    &quot;quota&quot;: 574529,
+    &quot;start_time&quot;: 0,
+    &quot;status&quot;: &quot;SUBMITTED&quot;,
+    &quot;status_text&quot;: &quot;排队中：任务已提交、等待上游开始生成，请继续轮询&quot;,
+    &quot;submit_time&quot;: 1796984863,
+    &quot;task_id&quot;: &quot;task_cPV315SvQFo42NkH1oJjzzIQ34mKvhOr&quot;,
+    &quot;updated_at&quot;: 1796984863
+  },
+  &quot;message&quot;: &quot;&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261211182738-my04y&quot;
+}</code></pre>
+<blockquote>响应里还可能有 <code>channel_id</code>、<code>platform</code>、<code>user_id</code>、<code>group</code>、<code>id</code>、<code>properties</code> 等内部字段，示例已省略，可忽略。</blockquote>
+<blockquote><code>data.data</code> 是上游原始对象（<code>request_id</code> 是上游 UUID），状态判断不要用它。</blockquote>
+<blockquote>不写参数的默认值见 3.1：<code>resolution</code> 720p、<code>generate_audio</code> true、2.0 的 <code>duration</code> 5 秒等。</blockquote>
+<h4>成功（SUCCESS）</h4>
+<pre><code>{
+  &quot;code&quot;: &quot;success&quot;,
+  &quot;data&quot;: {
+    &quot;action&quot;: &quot;text_to_video&quot;,
+    &quot;created_at&quot;: 1796919847,
+    &quot;data&quot;: {
+      &quot;content&quot;: {&quot;video_url&quot;: &quot;https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedance-2-0/…mp4?…&quot;},
+      &quot;created_at&quot;: 1796919846,
+      &quot;duration&quot;: 4,
+      &quot;execution_expires_after&quot;: 172800,
+      &quot;framespersecond&quot;: 24,
+      &quot;generate_audio&quot;: true,
+      &quot;id&quot;: &quot;cgt-20261211002401-f6ipd&quot;,
+      &quot;model&quot;: &quot;doubao-seedance-2-0-s1-nd&quot;,
+      &quot;output&quot;: {&quot;task_id&quot;: &quot;cgt-20261211002401-f6ipd&quot;},
+      &quot;output_format&quot;: &quot;mp4&quot;,
+      &quot;ratio&quot;: &quot;16:9&quot;,
+      &quot;resolution&quot;: &quot;480p&quot;,
+      &quot;seed&quot;: 72255,
+      &quot;status&quot;: &quot;succeeded&quot;,
+      &quot;task_id&quot;: &quot;cgt-20261211002401-f6ipd&quot;,
+      &quot;usage&quot;: {&quot;SR&quot;: &quot;480p&quot;, &quot;audio&quot;: true, &quot;completion_tokens&quot;: 40594,
+                &quot;duration&quot;: 4, &quot;ratio&quot;: &quot;16:9&quot;, &quot;total_tokens&quot;: 40594}
+    },
+    &quot;fail_reason&quot;: &quot;&quot;,
+    &quot;finish_time&quot;: 1796919954,
+    &quot;progress&quot;: &quot;100%&quot;,
+    &quot;quota&quot;: 606880,
+    &quot;result_url&quot;: &quot;https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedance-2-0/…mp4?…&quot;,
+    &quot;start_time&quot;: 1796919849,
+    &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;status_text&quot;: &quot;已完成：视频可下载（见 video_url / content.video_url）&quot;,
+    &quot;submit_time&quot;: 1796919847,
+    &quot;task_id&quot;: &quot;task_svbc2kqv9mamdic4i3xNkXuyPr428jUq&quot;,
+    &quot;updated_at&quot;: 1796919954
+  },
+  &quot;message&quot;: &quot;&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261211002401-f6ipd&quot;
+}</code></pre>
+<p>成片地址取 <code>data.result_url</code>（或 <code>data.data.content.video_url</code>），24 小时内有效。</p>
+<h4>失败（FAILURE）</h4>
+<pre><code>{
+  &quot;code&quot;: &quot;success&quot;,
+  &quot;data&quot;: {
+    &quot;action&quot;: &quot;text_to_video&quot;,
+    &quot;created_at&quot;: 1796310019,
+    &quot;data&quot;: {
+      &quot;id&quot;: &quot;cgt-20261203230013-dpvo6&quot;,
+      &quot;model&quot;: &quot;doubao-seedance-2-0-ndyjy4&quot;,
+      &quot;output&quot;: {&quot;task_id&quot;: &quot;cgt-20261203230013-dpvo6&quot;, &quot;task_status&quot;: &quot;PENDING&quot;},
+      &quot;request_id&quot;: &quot;963cb46e-8c16-951e-87a2-3f4b6af59155&quot;
+    },
+    &quot;error&quot;: {
+      &quot;code&quot;: &quot;TaskFailed&quot;,
+      &quot;hint&quot;: &quot;上游找不到该任务（可能任务已过期或被上游清理）；如有预扣，费用会按实际退回&quot;,
+      &quot;message&quot;: &quot;Upstream task not found&quot;
+    },
+    &quot;fail_reason&quot;: &quot;Upstream task not found&quot;,
+    &quot;finish_time&quot;: 1796310039,
+    &quot;progress&quot;: &quot;100%&quot;,
+    &quot;quota&quot;: 0,
+    &quot;result_url&quot;: &quot;Upstream task not found&quot;,
+    &quot;start_time&quot;: 0,
+    &quot;status&quot;: &quot;FAILURE&quot;,
+    &quot;status_text&quot;: &quot;失败：视频没有生成，原因见 error / hint；预扣费用会按实际退还&quot;,
+    &quot;submit_time&quot;: 1796310019,
+    &quot;task_id&quot;: &quot;task_FnG93YbJfp1G8wmfDpxzF4DqhbJUBl2h&quot;,
+    &quot;updated_at&quot;: 1796310039
+  },
+  &quot;message&quot;: &quot;&quot;,
+  &quot;upstream_task_id&quot;: &quot;cgt-20261203230013-dpvo6&quot;
+}</code></pre>
+<p>失败示例的三个「反直觉」之处（真实返回就是这样）：</p>
+<ol><li><strong><code>code</code> 仍是 <code>&quot;success&quot;</code></strong>：只代表查询调用成功；任务失败看 <code>data.status = &quot;FAILURE&quot;</code>。</li><li><strong><code>result_url</code> 是错误文本</strong>（<code>&quot;Upstream task not found&quot;</code>），不是 URL。只有 <code>SUCCESS</code> 时它才是可下载地址；失败时不要拿它去下载。</li><li><strong><code>data.data.output.task_status</code> 是 <code>&quot;PENDING&quot;</code></strong>，是上游原始对象滞后，<strong>不要用它判断</strong>；只看外层 <code>data.status</code>（<code>status_text</code> 只用于展示）。</li><li><code>quota = 0</code> 表示预扣已全额退回。</li></ol>
+<h3>4.3 内部字段（可忽略）</h3>
+<p>响应中可能看到 <code>channel_id</code>、<code>platform</code>、<code>user_id</code>、<code>group</code>、<code>id</code>、<code>properties</code>、<code>start_time</code>、<code>finish_time</code> 等字段：<code>id</code> 是本站数据库自增 ID（<strong>不是任务 ID</strong>），<code>channel_id</code> / <code>platform</code> / <code>user_id</code> / <code>group</code> / <code>properties</code> 是内部信息，均不用解析。<code>start_time</code> / <code>finish_time</code> 为 0 表示未开始 / 未结束。</p>
+<p><code>model</code> 在通用查询的 <code>data.data.model</code> 里可能是上游别名（如 <code>doubao-seedance-2-0-s1-nd</code>、<code>-ndyjy4</code>），<strong>计费按提交时的站内模型名</strong>；不要拿这个字段去价格页查价。</p>
+<hr>
+<h2 id="sec-6">五、错误响应</h2>
+<h3>5.1 三种错误形状</h3>
+<p><strong>素材接口</strong>（<code>ResponseMetadata.Error</code>，HTTP 400 实测）：</p>
+<pre><code>{
+  &quot;ResponseMetadata&quot;: {
+    &quot;RequestId&quot;: &quot;2c1a1a1b6655f5e46989390104088885&quot;,
+    &quot;Action&quot;: &quot;CreateAsset&quot;,
+    &quot;Version&quot;: &quot;2024-01-01&quot;,
+    &quot;Service&quot;: &quot;ark&quot;,
+    &quot;Region&quot;: &quot;cn-beijing&quot;,
+    &quot;Error&quot;: {
+      &quot;Code&quot;: &quot;InvalidParameter.URL&quot;,
+      &quot;Message&quot;: &quot;素材地址不可访问：对方返回 HTTP 400。请确认为公网直链（不用登录、不过期、不限制下载）&quot;
+    }
+  }
+}</code></pre>
+<blockquote>错误文案里的「不过期」以 1.4 为准：带签名的临时 URL 只要在登记和处理期间有效即可。</blockquote>
+<p><strong>视频接口（通用写法）</strong>（<code>error</code> 对象 + 顶层 <code>code</code> / <code>message</code> 两套同时给，HTTP 400，2026-12-11 实测）：</p>
+<pre><code>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;InvalidParameter&quot;,
+    &quot;type&quot;: &quot;invalid_request_error&quot;,
+    &quot;param&quot;: &quot;resolution&quot;,
+    &quot;message&quot;: &quot;resolution 取值 \&quot;760p\&quot; 无效：doubao-seedance-2-5-260628 可选 480p、720p、1080p、4k（是不是想写 720p？）&quot;,
+    &quot;allowed&quot;: [&quot;480p&quot;, &quot;720p&quot;, &quot;1080p&quot;, &quot;4k&quot;],
+    &quot;request_id&quot;: &quot;940c7772f824b3e76629f78166522e8f&quot;
+  },
+  &quot;code&quot;: &quot;InvalidParameter&quot;,
+  &quot;message&quot;: &quot;resolution 取值 \&quot;760p\&quot; 无效：doubao-seedance-2-5-260628 可选 480p、720p、1080p、4k（是不是想写 720p？）&quot;,
+  &quot;data&quot;: null
+}</code></pre>
+<blockquote><code>allowed</code> 是当前模型支持的取值列表；报错时以它为准。</blockquote>
+<p><strong>火山原生写法</strong>（<code>error</code> 对象，HTTP 400）：</p>
+<pre><code>{
+  &quot;error&quot;: {
+    &quot;code&quot;: &quot;InvalidParameter&quot;,
+    &quot;message&quot;: &quot;…上游原文…&quot;,
+    &quot;param&quot;: &quot;content&quot;,
+    &quot;type&quot;: &quot;BadRequest&quot;,
+    &quot;request_id&quot;: &quot;…&quot;
+  }
+}</code></pre>
+<h3>5.2 401 实测（令牌无效）</h3>
+<p>素材接口：</p>
+<pre><code>{&quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;5e3390a5201435ea65d9703159e96ef6&quot;, &quot;Action&quot;: &quot;GetAsset&quot;,
+                      &quot;Version&quot;: &quot;2024-01-01&quot;, &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;,
+                      &quot;Error&quot;: {&quot;Code&quot;: &quot;InvalidToken&quot;,
+                                &quot;Message&quot;: &quot;令牌无效或已禁用：请求头 Authorization: Bearer sk-你的令牌&quot;}}}</code></pre>
+<p>原生写法：</p>
+<pre><code>{&quot;error&quot;: {&quot;code&quot;: &quot;AuthenticationError&quot;, &quot;message&quot;: &quot;The API key in the request is missing or invalid（令牌无效或已禁用：请求头 Authorization: Bearer sk-你的令牌）&quot;, &quot;param&quot;: &quot;&quot;, &quot;type&quot;: &quot;Unauthorized&quot;, &quot;request_id&quot;: &quot;154225d779f28c2fce75ceee124636f5&quot;}}</code></pre>
+<p>通用写法（注意 <code>error.code</code> 为空、<code>error.request_id</code> 是本站请求 ID）：</p>
+<pre><code>{&quot;code&quot;: &quot;&quot;, &quot;data&quot;: null,
+ &quot;error&quot;: {&quot;code&quot;: &quot;&quot;, &quot;message&quot;: &quot;无效的令牌 (request id: 202612111045276826691058268d9d6KoQY2v0l)&quot;, &quot;param&quot;: &quot;&quot;, &quot;request_id&quot;: &quot;202612111045276826691058268d9d6KoQY2v0l&quot;, &quot;type&quot;: &quot;invalid_request_error&quot;},
+ &quot;message&quot;: &quot;无效的令牌 (request id: 202612111045276826691058268d9d6KoQY2v0l)&quot;}</code></pre>
+<h3>5.3 404 / 413 实测</h3>
+<p><strong>素材不存在 / 不属于当前账号（HTTP 404）：</strong></p>
+<pre><code>{&quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;680168f8b02d8167e6791b2967d1ed98&quot;, &quot;Action&quot;: &quot;GetAsset&quot;,
+                      &quot;Version&quot;: &quot;2024-01-01&quot;, &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;,
+                      &quot;Error&quot;: {&quot;Code&quot;: &quot;NotFound&quot;, &quot;Message&quot;: &quot;资源不存在或不属于当前账号&quot;}}}</code></pre>
+<p><strong>任务不存在（原生写法，HTTP 404）：</strong></p>
+<pre><code>{&quot;error&quot;: {&quot;code&quot;: &quot;TaskNotFound&quot;, &quot;message&quot;: &quot;任务不存在&quot;, &quot;param&quot;: &quot;&quot;, &quot;type&quot;: &quot;NotFound&quot;, &quot;request_id&quot;: &quot;7445830cbe627323b42c393ee614abe7&quot;}}</code></pre>
+<p><strong>素材库请求体超过 1MB（HTTP 413，实测）：</strong></p>
+<pre><code>{&quot;ResponseMetadata&quot;: {&quot;RequestId&quot;: &quot;de0ce33ba427b7036233811114b2c8bf&quot;, &quot;Version&quot;: &quot;2024-01-01&quot;,
+                      &quot;Service&quot;: &quot;ark&quot;, &quot;Region&quot;: &quot;cn-beijing&quot;,
+                      &quot;Error&quot;: {&quot;Code&quot;: &quot;RequestEntityTooLarge&quot;,
+                                &quot;Message&quot;: &quot;素材库接口请求体最大 1MB（只收 JSON）。文件请用 /v1/api/asset/upload 上传，或放到公网地址后在 CreateAsset 里写 URL&quot;}}}</code></pre>
+<p>其余状态（409 <code>AssetProviderMismatch</code>、429 <code>TooManyRequests</code>、415 等）的形状与上面一致：素材接口看 <code>ResponseMetadata.Error</code>，视频接口看 <code>error</code> 对象；处理方式见 1.6 错误矩阵。</p>
+<p>错误矩阵见 1.6。</p>
+<hr>
+<h2 id="sec-7">六、字段与格式细节</h2>
+<h3>6.1 时间格式（两种，别用同一个解析器）</h3>
+<table><thead><tr><th>来源</th><th>格式</th><th>Go 解析</th></tr></thead><tbody><tr><td>素材 <code>CreateTime</code> / <code>UpdateTime</code></td><td>RFC3339 UTC 字符串（<code>2026-12-11T10:28:38Z</code>）；<strong>部分老素材可能返回 <code>2026-11-18 14:55:22</code>（无时区）</strong></td><td>按两种格式兼容；或只展示不解析</td></tr><tr><td>视频 <code>created_at</code> / <code>updated_at</code> / <code>submit_time</code> / <code>start_time</code> / <code>finish_time</code></td><td>Unix 秒（int64）</td><td><code>time.Unix(v, 0)</code>；0 = 未开始 / 未结束</td></tr><tr><td><code>execution_expires_after</code></td><td>秒（<code>172800</code> = 48 小时）</td><td>任务最长等待 / 保留时间</td></tr><tr><td>ID 里的时间（<code>group-20261211182836</code>、<code>cgt-20261211182810</code>）</td><td>北京时间（UTC+8）</td><td><strong>不要解析，也不要和 <code>created_at</code> 直接比较</strong></td></tr></tbody></table>
+<h3>6.2 <code>quota</code> 与金额</h3>
+<ul><li><code>quota</code> 是本站额度，<strong>500000 = ¥1</strong>，不是 token 数。</li><li>提交时显示预扣，完成后显示实际扣费（<strong>两个不同任务</strong>：排队示例预扣 <code>574529</code>，成功示例实扣 <code>606880</code>；同一任务的预扣与实扣一般很接近，多退少补），失败时为 <code>0</code>。</li><li>token 数看 <code>usage.completion_tokens</code> / <code>usage.total_tokens</code>。</li></ul>
+<h3>6.3 <code>model</code> 别名</h3>
+<p>提交用站内模型名（<code>doubao-seedance-2-0-260128</code> / <code>doubao-seedance-2-5-260628</code>）。查询响应里的 <code>model</code> 可能是上游别名（<code>doubao-seedance-2-0-s1-nd</code>、<code>-ndyjy4</code> 等），属正常；<strong>计费按提交时的站内模型名</strong>。</p>
+<h3>6.4 <code>status_text</code> / <code>hint</code> 的使用边界</h3>
+<p>可以展示给用户（中文说明、排查建议），但<strong>不要用于程序分支</strong>：措辞可能调整，判断状态请用 <code>Status</code> / <code>status</code> / <code>data.status</code>。老客户端只按状态字段判断也完全兼容。</p>
+<h3>6.5 素材 / 成片 URL 与域名</h3>
+<ul><li>素材和成片地址是对象存储的临时签名 URL，域名可能是天翼云（<code>zhenjiang1.zos.ctyun.cn</code>）或火山 TOS（<code>ark-acg-cn-beijing.tos-cn-beijing.volces.com</code>），属正常；签名在 URL 里，下载不需要额外登录。</li><li>真人认证的 <code>H5Link</code> 域名是 <code>ark.volcengine.com</code>（火山官方的认证页），属正常；链接约 120 秒内打开。</li><li>素材签名 URL 约 12 小时过期，重新 <code>GetAsset</code> 可取新地址；长期引用用 <code>asset://素材ID</code>。</li><li>成片 URL 24 小时过期，请及时下载转存。</li></ul>
+<hr>
+<h2 id="sec-8">七、Go 客户端落地建议</h2>
+<ol><li>素材和视频<strong>分开定义 struct</strong>（字段命名不同），不要共用一个。</li><li>素材 <code>Status</code> 用 <code>strings.EqualFold</code>；视频 <code>status</code> 统一 <code>strings.ToLower</code> 后比较；未知值按处理中。</li><li><code>CreateTime</code> 兼容 RFC3339 与 <code>YYYY-MM-DD HH:MM:SS</code> 两种；<code>created_at</code> 用 <code>time.Unix(v, 0)</code>；统一存 UTC。</li><li><code>quota</code> / <code>completion_tokens</code> 用 <code>int64</code>；金额 = <code>quota / 500000</code>。</li><li>只用 <code>Status</code> / <code>status</code> / <code>data.status</code> 做分支；<code>status_text</code> / <code>hint</code> 只落日志或展示。</li><li>生成视频优先用 <code>asset://素材ID</code>；不要长期保存 <code>GetAsset</code> 返回的签名 URL。</li><li>POST 提交不要盲目重试；超时先查任务列表确认是否已创建（没有幂等键）。</li><li>429 指数退避；GET 查询 5xx 可重试，提交 5xx 不重试。</li><li>读响应头 <code>X-Request-Id</code> 落日志；错误日志带上 <code>task_id</code> / <code>upstream_task_id</code>。</li><li>素材轮询 2–5 秒、超时 5–10 分钟；视频 5–10 秒、超时 30 分钟；结束状态立即停止。</li></ol>
+<hr>
+<h2 id="sec-9">附：相关文档</h2>
+<ul><li>完整接口文档（参数、计费、样片模式、错误码）：<code>https://api.xibuchantou.com/market/docs/seedance-yys.html</code></li><li>PDF 版：<code>https://api.xibuchantou.com/market/docs/seedance-yys.pdf</code></li><li>本文网页版：<code>https://api.xibuchantou.com/market/docs/seedance-examples.html</code></li></ul>
+</div></div></body></html>

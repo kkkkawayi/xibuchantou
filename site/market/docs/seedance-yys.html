@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seedance 视频生成接口文档</title>
+<meta name="description" content="doubao-seedance-2-0-260128 与 doubao-seedance-2-5-260628 视频生成接口：参数取值、素材写法、样片模式、查询结果与计费。">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c1f23;--text2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-bg:#eff4ff;--code-bg:#0f172a;--code-text:#e2e8f0;--ok:#047857;--warn:#b45309;--warn-bg:#fff7ed;--th:#f3f4f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:14px}
+nav.toc .ttl{font-weight:600;margin-bottom:8px}
+nav.toc a{display:block;color:var(--text2);text-decoration:none;padding:4px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent);border-left-color:var(--accent)}
+main{min-width:0}
+header.hero{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:20px}
+header.hero h1{margin:0 0 6px;font-size:24px}
+header.hero p{margin:0;color:var(--text2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--accent-bg);color:var(--accent);border-radius:999px;padding:2px 12px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:18px}
+section h2{margin:0 0 12px;font-size:19px}
+section h3{margin:18px 0 8px;font-size:16px}
+p{margin:8px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--th);border-radius:4px;padding:1px 5px}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:10px 0}
+pre code{background:none;padding:0;color:inherit}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:600;white-space:nowrap}
+td code{white-space:normal;word-break:break-all}
+.note{background:var(--warn-bg);border-left:3px solid var(--warn);border-radius:6px;padding:10px 14px;margin:10px 0;color:var(--text)}
+.ok{color:var(--ok);font-weight:600}
+.muted{color:var(--muted);font-size:13px}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}nav.toc{position:static;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}}
+@media print{body{background:#fff;font-size:12px}nav.toc{display:none}.wrap{display:block;max-width:none;padding:0}section,header.hero{break-inside:auto;border-color:#ddd}pre,tr,.note{break-inside:avoid}h2,h3{break-after:avoid}pre{white-space:pre-wrap;word-break:break-all}a{color:inherit}.tbl{overflow:visible}table{font-size:10.5px}th,td{padding:5px 6px;word-break:break-word}th{white-space:normal}}
+.nw1 td:first-child,.nw1 th:first-child{white-space:nowrap}.nw1 td:first-child code{white-space:nowrap;word-break:normal}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="目录">
+  <div class="ttl">目录</div>
+  <a href="#base">1. 接入信息</a>
+  <a href="#quick">2. 快速开始</a>
+  <a href="#params">3. 请求参数</a>
+  <a href="#content">4. 素材 content 写法</a>
+  <a href="#asset">5. 素材库（参考图 / 视频 / 音频）</a>
+  <a href="#native">6. 火山原生写法</a>
+  <a href="#cap">7. 两个模型能力对照</a>
+  <a href="#scenes">8. 常用场景示例</a>
+  <a href="#draft">8.6 样片模式（draft）</a>
+  <a href="#query">9. 查询任务与结果（含任务 ID 对账）</a>
+  <a href="#price">10. 计费</a>
+  <a href="#errors">11. 常见错误</a>
+  <a href="#code">12. 代码示例</a>
+</nav>
+<main>
+<header class="hero">
+  <h1>Seedance 视频生成接口文档</h1>
+  <p>火山方舟官方 Seedance 2.0 / 2.5。支持文生视频、首帧 / 首尾帧图生视频、多参考图、参考视频（视频生视频），Seedance 2.5 支持样片模式（先出便宜的 480p 样片，满意后转 1080p 成片），2.0 / 2.5 均支持 4K 输出（2026-12-03 起），提供素材库（<code>asset://</code>）与火山原生接口写法。</p>
+  <div class="chips"><span class="chip">doubao-seedance-2-0-260128</span><span class="chip">doubao-seedance-2-5-260628</span></div>
+</header>
+
+<section id="base">
+  <h2>1. 接入信息</h2>
+  <div class="tbl"><table class="nw1">
+    <tr><th>项目</th><th>内容</th></tr>
+    <tr><td>Base URL</td><td><code>https://api.xibuchantou.com</code></td></tr>
+    <tr><td>鉴权</td><td>请求头 <code>Authorization: Bearer sk-你的令牌</code>（控制台「令牌管理」创建）</td></tr>
+    <tr><td>提交任务</td><td><code>POST /v1/video/generations</code>，<code>Content-Type: application/json</code></td></tr>
+    <tr><td>查询任务</td><td><code>GET /v1/video/generations/{task_id}</code>（本站任务 ID 或官方任务 ID 都可以，见 9.1）</td></tr>
+    <tr><td>素材库</td><td><code>POST /v1/api/asset?Action={Action}&amp;Version=2024-01-01</code>（火山方舟官方素材库写法，见第 5 节）；上传本地文件 <code>POST /v1/api/asset/upload</code>（见 5.4）</td></tr>
+    <tr><td>火山原生写法</td><td><code>POST /api/v3/contents/generations/tasks</code>、<code>GET /api/v3/contents/generations/tasks/{id}</code>，以及任务列表、取消（见第 6 节）。火山方舟官方 SDK 把 <code>base_url</code> 改成 <code>https://api.xibuchantou.com/api/v3</code> 即可直接用</td></tr>
+    <tr><td>模型名</td><td><code>doubao-seedance-2-0-260128</code>（Seedance 2.0）<br><code>doubao-seedance-2-5-260628</code>（Seedance 2.5）<br><span class="muted">火山方舟官方 model-id；加 <code>/yys</code> 的写法（如 <code>doubao-seedance-2-0-260128/yys</code>）等价。2026-11-20 前的旧名 <code>doubao-seedance-2-0-s1-nd</code>、<code>doubao-seedance-2-5-s1-nd</code>（含 <code>/yys</code>、<code>/dx</code> 写法）仍可调用，自动按新名处理，计费相同。</span></td></tr>
+    <tr><td>任务方式</td><td>异步：提交后立即返回 <code>task_id</code>，轮询查询接口直到成功或失败（一般 1–5 分钟，排队时更久）。</td></tr>
+    <tr><td>并发与限流</td><td>高级权益：每个模型约 12,000 RPM、约 200 个并发任务（以实际配额为准）。<b>素材请优先用公网 URL 直接写进生成请求的 <code>content</code>（URL 直传）：不经过素材库，没有素材库的并发 / 频率限制</b>；素材库登记接口有并发限制（火山原生素材库限 300 RPM，见第 5 节），批量 / 高并发请改用 URL 直传。平台入口另按来源 IP 限制 200 个并发连接，批量提交请控制在 200 并发以内（超过会返回 <code>429</code>）；需要更高并发请联系我们。</td></tr>
+  </table></div>
+</section>
+
+<section id="quick">
+  <h2>2. 快速开始</h2>
+  <p>文生视频，720p、16:9、5 秒、不要声音：</p>
+<pre><code>curl -X POST https://api.xibuchantou.com/v1/video/generations \
+  -H "Authorization: Bearer sk-你的令牌" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "doubao-seedance-2-0-260128",
+    "prompt": "清晨的城市天际线，航拍缓慢推进，金色阳光",
+    "metadata": {
+      "resolution": "720p",
+      "ratio": "16:9",
+      "duration": 5,
+      "generate_audio": false
+    }
+  }'</code></pre>
+  <p>返回：</p>
+<pre><code>{"id": "task_C5xZV7Blh6Qtl2szYWQnfmWh2xGuaJHc", "task_id": "task_C5xZV7Blh6Qtl2szYWQnfmWh2xGuaJHc", "status": "queued",
+ "status_text": "排队中：任务已提交、等待上游开始生成，请继续轮询",
+ "model": "doubao-seedance-2-0-260128", "created_at": 1794982271, "upstream_task_id": "cgt-20261118141105-7diyj"}</code></pre>
+  <p class="muted"><code>task_id</code> 是本站任务 ID，<code>upstream_task_id</code> 是火山官方任务 ID（与供应商对账用），两者关系见 9.1。</p>
+  <p>然后查询：</p>
+<pre><code>curl https://api.xibuchantou.com/v1/video/generations/task_C5xZV7Blh6Qtl2szYWQnfmWh2xGuaJHc \
+  -H "Authorization: Bearer sk-你的令牌"</code></pre>
+  <p><code>data.status</code> 为 <code>SUCCESS</code> 时，成片地址在 <code>data.result_url</code>（详见第 9 节）。<b>素材三态、任务三态、401/400 错误等完整响应样例，见 <a href="/market/docs/seedance-examples.html" target="_blank" rel="noopener">示例 API 响应</a></b>。</p>
+</section>
+
+<section id="params">
+  <h2>3. 请求参数</h2>
+  <h3>3.1 顶层字段</h3>
+  <div class="tbl"><table>
+    <tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr>
+    <tr><td><code>model</code></td><td>string</td><td>是</td><td><code>doubao-seedance-2-0-260128</code> 或 <code>doubao-seedance-2-5-260628</code></td></tr>
+    <tr><td><code>prompt</code></td><td>string</td><td>文生必填</td><td>提示词，中英文均可。有参考素材时用「图1 / 图2 / 视频1」指代 content 里的素材顺序。样片转成片时不要写（见 8.6）。</td></tr>
+    <tr><td><code>duration</code> 等生成参数</td><td>—</td><td>否</td><td><code>resolution</code>、<code>ratio</code>、<code>duration</code>、<code>seed</code>、<code>generate_audio</code>、<code>watermark</code>、<code>camera_fixed</code>、<code>return_last_frame</code>、<code>draft</code>、<code>output_format</code> 也可以直接写在顶层，效果与写在 <code>metadata</code> 里相同；两处都写时以 <code>metadata</code> 为准（顶层 <code>seconds</code> 与 <code>metadata.duration</code> 同时写也以 <code>metadata.duration</code> 为准）；同一个字段在顶层写两次直接返回 400。取值见 3.2。</td></tr>
+    <tr><td><code>images</code></td><td>string[]</td><td>否</td><td>图片 URL 或 <code>data:image/...;base64,...</code> 的简写；需要指定首帧 / 尾帧 / 参考图角色时请改用 <code>metadata.content</code>。</td></tr>
+    <tr><td><code>metadata</code></td><td>object</td><td>建议</td><td>生成参数，见 3.2。</td></tr>
+  </table></div>
+  <h3>3.2 metadata 字段</h3>
+  <div class="tbl"><table>
+    <tr><th>字段</th><th>类型</th><th>可填值</th><th>默认</th><th>说明</th></tr>
+    <tr><td><code>resolution</code></td><td>string</td><td><code>480p</code> / <code>720p</code> / <code>1080p</code> / <code>4k</code></td><td>720p</td><td>输出分辨率，2.0 与 2.5 相同。注意是 <code>720p</code>，没有 <code>760p</code> 这一档。4k 自 2026-12-03 起开放（2.0 / 2.5 均可，由官转线路出片，单价见第 10 节）。大小写不敏感（<code>720P</code> 会按 <code>720p</code> 处理）。写了其他值直接返回 400，<code>error.param</code> = <code>resolution</code>，并列出可选值（见 11.1），不扣费。不填按 720p 出片和预扣。</td></tr>
+    <tr><td><code>ratio</code></td><td>string</td><td><code>16:9</code> / <code>9:16</code> / <code>1:1</code> / <code>4:3</code> / <code>3:4</code> / <code>21:9</code> / <code>adaptive</code></td><td>16:9</td><td>画面比例。<code>adaptive</code> = 跟随首帧图 / 参考素材比例（图生视频推荐）。<code>9:21</code>、<code>3:2</code>、<code>2:3</code> 不支持。</td></tr>
+    <tr><td><code>duration</code></td><td>integer</td><td>2.0：<code>4</code>–<code>15</code>；2.5：<code>4</code>–<code>30</code>；或 <code>-1</code></td><td>2.0：5<br>2.5：模型自选</td><td>秒数。2.0 不填 = 5 秒（按 5 秒预扣）；2.5 不填 = 模型默认长度（实测约 5 秒），按 720p / 5 秒预扣；写 <code>-1</code> = 模型自选长度，按所选分辨率 × 模型上限（2.0 为 15 秒、2.5 为 30 秒）预扣，完成后按实际时长与分辨率结算，多退少补。带参考视频（视频编辑 / 延长）时不补默认值，时长跟随原视频。</td></tr>
+    <tr><td><code>generate_audio</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>true</td><td>是否同时生成声音。不要声音请显式写 <code>false</code>。</td></tr>
+    <tr><td><code>seed</code></td><td>integer</td><td>≥ <code>-1</code></td><td>-1</td><td>随机种子，<code>-1</code> 为随机。相同参数 + 相同种子可复现相近结果。</td></tr>
+    <tr><td><code>watermark</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>是否加「AI 生成」水印。</td></tr>
+    <tr><td><code>return_last_frame</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>为 true 时结果里多返回 <code>last_frame_url</code>（成片最后一帧），可用于视频续接。</td></tr>
+    <tr><td><code>camera_fixed</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>是否固定机位。</td></tr>
+    <tr><td><code>draft</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>仅 Seedance 2.5：<code>true</code> = 生成 480p 样片（不写分辨率自动按 480p；写了别的分辨率返回 400）。样片满意后用它的任务 ID 转 1080p 成片，见 8.6。Seedance 2.0 写 <code>true</code> 返回 400。</td></tr>
+    <tr><td><code>output_format</code></td><td>string</td><td><code>mp4</code> / <code>mov</code></td><td>mp4</td><td>成片封装格式。<code>mov</code> 色彩还原更好、适合后期，部分播放器不兼容；Seedance 2.0 只出 mp4。</td></tr>
+    <tr><td><code>content</code></td><td>array</td><td>见第 4 节</td><td>—</td><td>参考素材（首帧、尾帧、参考图、参考视频、参考音频）；样片转成片时只放一个 <code>draft_task</code>（见 8.6）。</td></tr>
+    <tr><td><code>service_tier</code></td><td>string</td><td><code>default</code></td><td>default</td><td>一般不用填。</td></tr>
+    <tr><td><code>execution_expires_after</code></td><td>integer</td><td>秒</td><td>172800</td><td>任务最长等待时间，一般不用填。</td></tr>
+  </table></div>
+  <p class="muted">不支持的字段：<code>frames</code>（请用 duration）；Seedance 2.0 不支持 <code>draft</code>（样片模式），Seedance 2.5 支持（见 8.6）。传了非法取值会直接返回 400 并说明是哪个参数（<code>error.param</code>），不扣费。</p>
+
+  <h3 id="routes">3.3 各接口写法与线路的参数规则</h3>
+  <p>同一个模型有三种写法，参数位置不同；<b>带不带 <code>/yys</code> 完全等价</b>（2026-11-18 16:01 起）。</p>
+  <div class="tbl"><table>
+    <tr><th>写法</th><th>分辨率怎么传</th><th>时长怎么传</th><th>说明</th></tr>
+    <tr><td><code>POST /v1/video/generations</code></td><td><code>metadata.resolution</code> 或顶层 <code>resolution</code></td><td><code>metadata.duration</code> 或顶层 <code>duration</code> / <code>seconds</code></td><td>推荐写法。两处都写以 metadata 为准</td></tr>
+    <tr><td><code>POST /v1/videos</code>（OpenAI 视频写法，JSON 或 multipart 表单都可以）</td><td><code>size</code>（宽x高，如 <code>1920x1080</code>）或 <code>resolution</code></td><td><code>seconds</code>（字符串，如 <code>"4"</code>；写成数字也会自动转成字符串）</td><td><code>size</code> 按像素面积就近归档：1280x720、720x1280、960x960、1112x834 → 720p；1920x1080、1440x1440、1664x1248 → 1080p；854x480、640x640 → 480p。比例与 16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 之一相符时一并设置 ratio。换算成 4k（如 3840x2160）会按 4k 出片；写法认不出（如 <code>big</code>）返回 400，<code>error.param</code> = <code>size</code>。multipart 表单里只能放文字字段（素材请写成 <code>metadata</code> 里的 URL），字段含义与 JSON 相同</td></tr>
+    <tr><td><code>POST /api/v3/contents/generations/tasks</code>（火山原生）</td><td>顶层 <code>resolution</code></td><td>顶层 <code>duration</code></td><td>与火山方舟官方一致，见第 6 节</td></tr>
+  </table></div>
+  <div class="note"><b>历史问题说明</b>：2026-11-18 16:01（北京时间）之前，<code>/v1/videos</code> 的 <code>size</code>、以及顶层 <code>resolution</code> / <code>duration</code> 会被底层插件丢掉，上游按默认 720p / 5 秒出片——那段时间用 <code>/v1/videos</code> 提交的不同分辨率都出成了 1280×720（任务都是不带 <code>/yys</code> 的写法，所以看起来像「不带 /yys 才有问题」，实际与 /yys 无关，是时间先后）。之后本站在转发前把这些参数放到上游会读的位置，三种写法、带不带 /yys 结果一致。</div>
+  <p class="muted">本站其他视频模型的规则：① 其余线路的 Seedance（<code>Seedance 2.0</code>、<code>seedance2.5</code>、<code>seedance2.0-mini</code> 等，可用 <code>模型/线路</code> 指定）与上表相同的三种写法与换算，分辨率可选值按模型（如 <code>Seedance 2.0</code> 含 4k，<code>seedance2.5</code> 为 480p / 720p / 1080p，<code>seedance2.0-mini</code> 为 480p / 720p），写错同样返回 <code>param: resolution</code>；不写分辨率 / 时长时不补默认值，按该线路上游默认出片。② 按秒计费的视频（可灵、万相、海螺、HappyHorse、超分）只走 <code>/v1/videos</code>，请求体按各家官方格式原样转给上游，分辨率写法以各家为准（<code>720p</code> / <code>1080p</code> / <code>2k</code> / <code>4k</code>，或宽x高），本站计费按短边归档（≤540 → 480p，≤720 → 720p，≤800 → 768p，≤1080 → 1080p，≤1440 → 2k，更大 → 4k）。</p>
+</section>
+
+<section id="content">
+  <h2>4. 素材 content 写法</h2>
+  <p>放在 <code>metadata.content</code> 数组里，每一项一个素材；文字提示词写在顶层 <code>prompt</code>。图片可用公网 URL 或 <code>data:image/jpeg;base64,...</code>，视频 / 音频用公网 URL；登记过素材库的素材写 <code>asset://素材ID</code>（见第 5 节）。</p>
+  <div class="note"><b>推荐直接用公网 URL 传素材（URL 直传）：</b>把素材地址直接写进 <code>content</code> 的 <code>image_url</code> / <code>video_url</code> / <code>audio_url</code> 即可，<b>不经过素材库，没有素材库的并发 / 频率限制</b>——批量、高并发场景请走这种方式。素材库（第 5 节，<code>asset://</code>）登记接口有并发 / 频率限制（火山原生素材库限 300 RPM），只在需要长期复用同一素材、或使用真人认证素材时才需要。素材 URL 要求公网可直接下载（不用登录），并在任务完成前保持有效；手上只有本地文件时，用 5.4 的上传接口换一个 72 小时公网 URL（不带 <code>GroupId</code>，不登记素材），直接填进 <code>content</code> 即可。</div>
+  <div class="tbl"><table>
+    <tr><th>用途</th><th>写法</th><th>说明</th></tr>
+    <tr><td>首帧</td><td><code>{"type":"image_url","image_url":{"url":"..."},"role":"first_frame"}</code></td><td>以这张图作为第一帧开始动</td></tr>
+    <tr><td>尾帧</td><td><code>{"type":"image_url","image_url":{"url":"..."},"role":"last_frame"}</code></td><td>和首帧一起用：从首帧过渡到尾帧</td></tr>
+    <tr><td>参考图</td><td><code>{"type":"image_url","image_url":{"url":"..."},"role":"reference_image"}</code></td><td>人物 / 物体 / 风格参考，可多张，提示词里用「图1、图2」指代</td></tr>
+    <tr><td>参考视频</td><td><code>{"type":"video_url","video_url":{"url":"..."},"role":"reference_video"}</code></td><td>参考运镜 / 动作，或在原视频基础上编辑、延长（视频生视频，按「含视频输入」价计费）</td></tr>
+    <tr><td>参考音频</td><td><code>{"type":"audio_url","audio_url":{"url":"..."},"role":"reference_audio"}</code></td><td>配音 / 节奏参考</td></tr>
+  </table></div>
+  <div class="note">首帧 / 尾帧 不能和 参考图 / 参考视频 混在同一个请求里（上游会报「first/last frame content cannot be mixed with reference media content」）。素材数量上限以火山方舟官方为准（一般参考图 ≤ 9、参考视频 ≤ 3、参考音频 ≤ 3）。</div>
+</section>
+
+<section id="asset">
+  <h2>5. 素材库（参考图 / 参考视频 / 参考音频）</h2>
+  <p>素材库就是火山方舟官方的素材库接口（Asset API），本站原样提供，用你自己的 <code>sk-</code> 令牌调用。把素材的公网地址登记进去，换回一个素材 ID，生成视频时写成 <code>asset://素材ID</code> 引用。适合同一张人物 / 商品 / 场景图在多条视频里反复使用。</p>
+  <div class="note"><b>素材库登记并发较小，高并发 / 批量场景请用 URL 直传：</b>素材只是本次生成使用、不需要 <code>asset://</code> 长期复用时，直接把公网 URL 写进 <code>content</code>（见第 4 节）——不经过素材库，没有素材并发限制。素材库登记接口有并发 / 频率限制（火山原生素材库限 300 RPM）——高并发批量登记有被限流风险。本地文件可先用 5.4 的上传接口换成 72 小时公网 URL（不带 <code>GroupId</code>，不登记素材），直接填进 <code>content</code>。</div>
+  <div class="tbl"><table class="nw1">
+    <tr><th>项目</th><th>内容</th></tr>
+    <tr><td>统一入口</td><td><code>POST https://api.xibuchantou.com/v1/api/asset?Action={Action}&amp;Version=2024-01-01</code><br>也可以写火山 OpenAPI 的根路径：<code>POST https://api.xibuchantou.com/?Action={Action}&amp;Version=2024-01-01</code>，两种完全一样</td></tr>
+    <tr><td>请求头</td><td><code>Authorization: Bearer sk-你的令牌</code>、<code>Content-Type: application/json</code></td></tr>
+    <tr><td>适用模型</td><td>本文档两个模型（<code>doubao-seedance-2-0-260128</code>、<code>doubao-seedance-2-5-260628</code>）</td></tr>
+    <tr><td>费用</td><td>素材库接口本身不收费，只在生成视频时按第 10 节计费</td></tr>
+    <tr><td>素材通道</td><td>素材统一存到<b>火山原生素材库</b>（限 300 RPM）。不需要也不支持用 <code>AssetProvider</code> 切换通道（旧客户端如果还传 <code>"AssetProvider":"volcengine"</code> 会被忽略，结果相同）。素材库登记有并发限制，高并发 / 批量请用第 4 节的 URL 直传（不经过素材库，没有素材并发限制）</td></tr>
+    <tr><td>容量与限流</td><td>素材库最多 5,000,000 个存储素材（高级权益包口径）；火山原生素材库限 300 RPM（平台入口单 IP 并发连接限制见第 1 节，同样适用）。直接用公网 URL 传入生成请求（第 4 节）不经过素材库，没有素材并发限制</td></tr>
+    <tr><td>隔离</td><td>素材组 / 素材只属于创建它的账号，其他账号查不到、删不了，也不能在请求里引用；<b>同一账号下的素材与素材组，无论创建时用的是哪个 API Key（令牌），都能正常查询、修改、删除、引用</b></td></tr>
+    <tr><td>素材地址</td><td>登记时 <code>URL</code> 必须能公网直接下载（不需要登录），只需在登记和处理期间可访问（带签名的临时 URL 也可以）；变 <code>ACTIVE</code> 后素材已转存，源地址失效不影响使用</td></tr>
+  </table></div>
+
+  <h3>5.1 流程</h3>
+  <p>① 建素材组 <code>CreateAssetGroup</code> → ② 登记素材 <code>CreateAsset</code> → ③ 用 <code>GetAsset</code> 查到 <code>Status</code> 为 <code>ACTIVE</code>（一般几秒）→ ④ 生成视频时在 content 里写 <code>asset://素材ID</code>。<b>手上只有本地文件、没有公网地址？</b>用 5.4 的上传接口换公网地址：不需要登记素材（不带 <code>GroupId</code>），拿到的 URL 直接填进 <code>content</code> 就是 URL 直传，不占素材库并发；需要长期复用时再带 <code>GroupId</code> 登记成素材。</p>
+  <div class="note"><b><code>CreateAsset</code> 返回 200 和素材 ID 只代表「上游已受理登记」，不代表素材已经可用。</b>素材由上游异步处理：下载你给的 <code>URL</code> → 转存进素材库 → 内容审核，通常几秒完成，源地址慢或文件大时会更久（实测给一个不存在的地址，约 2 分 43 秒后变为 <code>Failed</code>）。请轮询 <code>GetAsset</code>，按 <code>Status</code> 判断：<code>ACTIVE</code> = 可用；<code>PROCESSING</code> = 还在处理，继续等；<code>FAILED</code> = 处理失败，看 <code>Error.Code</code>（最常见 <code>DownloadFailed</code> = 素材源地址下载失败，排查见 5.3）。<b><code>Status</code> 的取值大小写不固定</b>（上游会返回 <code>Active</code> / <code>ACTIVE</code>、<code>Processing</code> / <code>PROCESSING</code>、<code>Failed</code> / <code>FAILED</code>），请忽略大小写比较。<b>本站会附带 <code>StatusText</code>（中文状态说明）和失败时的 <code>Error.Hint</code>（排查建议）</b>，直接展示给用户即可。另外，<b>本站会在创建前预检素材地址</b>（2026-12-10 起，2026-12-14 更新）：先 HEAD 探测；HEAD 不可用或返回 4xx（例如方舟输出的 TOS 预签名链接只对 GET 签名，HEAD 固定 403）时会再用 GET 读前 64KB 复核，<b>只有 GET 也明确失败（401/403/404 等）才直接返回 400</b>（<code>InvalidParameter.URL</code>）；429 / 5xx 等瞬时错误或拿不准时放行，由上游判断。内容明确不是媒体文件、或类型与 <code>AssetType</code> 不符时返回 400（<code>InvalidParameter.Format</code> / <code>InvalidParameter.TypeMismatch</code>）。<b><code>GetAsset</code> 返回的素材地址是带签名的临时地址（示例 <code>X-Amz-Expires=43200</code>，约 12 小时），过期后重新 <code>GetAsset</code> 取新地址；生成视频时优先写 <code>asset://素材ID</code>，不要长期保存该地址。</b></div>
+  <div class="note"><b>素材库通道：</b>本站素材库统一走<b>火山原生素材库</b>（限 300 RPM）；<code>AssetProvider</code> 参数已不需要（旧客户端如果还传 <code>"AssetProvider":"volcengine"</code> 会被忽略，结果相同）。火山素材库并发一高会被限流，<b>批量 / 高并发上传请直接用第 4 节的公网 URL 传入生成请求（或 5.4 上传接口拿到的 URL 直接填进 content），不经过素材库，没有素材并发限制</b>。同一账号下的素材与素材组，无论创建时用的是哪个令牌，都能正常查询、修改、删除、引用；列表接口（<code>ListAssetGroups</code> / <code>ListAssets</code>）返回你名下全部素材。</div>
+<pre><code># ① 建素材组
+curl -X POST "https://api.xibuchantou.com/v1/api/asset?Action=CreateAssetGroup&amp;Version=2024-01-01" \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{"Name": "商品图", "Description": "可选说明"}'
+# 返回 {"ResponseMetadata": {...}, "Result": {"Id": "group-20261118145521-l8rz6"}}
+
+# ② 登记素材
+curl -X POST "https://api.xibuchantou.com/v1/api/asset?Action=CreateAsset&amp;Version=2024-01-01" \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{"GroupId": "group-20261118145521-l8rz6", "AssetType": "Image",
+       "URL": "https://cdn.example.com/product.png", "Name": "主图"}'
+# 返回 {"ResponseMetadata": {...}, "Result": {"Id": "asset-20261118145522-jzgn4"}}
+
+# ③ 查状态，等 Status = ACTIVE
+curl -X POST "https://api.xibuchantou.com/v1/api/asset?Action=GetAsset&amp;Version=2024-01-01" \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{"Id": "asset-20261118145522-jzgn4"}'</code></pre>
+  <p>④ 在生成请求里引用（两种写法都可以，第 6 节是火山原生写法）：</p>
+<pre><code>{
+  "model": "doubao-seedance-2-0-260128",
+  "prompt": "以图1为主体，镜头缓慢推进",
+  "metadata": {
+    "resolution": "720p", "ratio": "16:9", "duration": 5, "generate_audio": false,
+    "content": [
+      {"type": "image_url", "image_url": {"url": "asset://asset-20261118145522-jzgn4"}, "role": "reference_image"}
+    ]
+  }
+}</code></pre>
+  <p class="muted">参考视频 / 参考音频同理：<code>AssetType</code> 写 <code>Video</code> / <code>Audio</code>，引用时分别放进 <code>video_url</code> / <code>audio_url</code>。</p>
+
+  <h3>5.2 全部 Action</h3>
+  <div class="tbl"><table class="nw1">
+    <tr><th>Action</th><th>请求体字段</th><th>返回</th></tr>
+    <tr><td><code>CreateAssetGroup</code></td><td><code>Name</code>（必填）、<code>Description</code>；<code>GroupType</code> 默认 <code>AIGC</code>、<code>ProjectName</code> 默认 <code>default</code>，一般不用填；<code>AssetProvider</code> 无需传（旧参数，传了也会被忽略）</td><td><code>Result.Id</code> = 素材组 ID</td></tr>
+    <tr><td><code>ListAssetGroups</code></td><td><code>PageNumber</code>（从 1 开始）、<code>PageSize</code>（≤ 100）、可选 <code>Filter.GroupIds</code></td><td><code>Result.Items[]</code>、<code>TotalCount</code></td></tr>
+    <tr><td><code>GetAssetGroup</code></td><td><code>Id</code></td><td>素材组详情</td></tr>
+    <tr><td><code>UpdateAssetGroup</code></td><td><code>Id</code>、<code>Name</code>、<code>Description</code></td><td>—</td></tr>
+    <tr><td><code>DeleteAssetGroup</code></td><td><code>Id</code></td><td>—（个别组上游会回 <code>503 asset group deletion could not be registered</code>：本站会从当前账号移除该组并在 <code>Result.Warning</code> 说明，上游残留不影响使用）</td></tr>
+    <tr><td><code>CreateAsset</code></td><td><code>GroupId</code>（必填）、<code>AssetType</code>：<code>Image</code> / <code>Video</code> / <code>Audio</code>、<code>URL</code>（公网直链）、<code>Name</code>；<code>AssetProvider</code> 无需传（旧参数，会被忽略）</td><td><code>Result.Id</code> = 素材 ID</td></tr>
+    <tr><td><code>GetAsset</code></td><td><code>Id</code></td><td><code>Status</code>：<code>PROCESSING</code>（处理中，继续轮询）→ <code>ACTIVE</code>（可用）或 <code>FAILED</code>（处理失败，看 <code>Error.Code</code> / <code>Error.Message</code> / <code>Error.Hint</code>，排查见 5.3）；大小写不固定，请忽略大小写比较；<b><code>StatusText</code></b> = 状态的中文说明（处理中 / 可用 / 处理失败）；另含 <code>GroupId</code>、<code>AssetType</code>、<code>Name</code>、<code>URL</code>（<code>ACTIVE</code> 后为素材库内的签名地址，约 12 小时有效；生成视频时优先用 <code>asset://素材ID</code>，不要长期保存该地址）</td></tr>
+    <tr><td><code>ListAssets</code></td><td><code>GroupId</code> 或 <code>Filter.GroupIds</code>（不填 = 你的全部素材）、<code>PageNumber</code>、<code>PageSize</code></td><td><code>Result.Items[]</code>、<code>TotalCount</code></td></tr>
+    <tr><td><code>UpdateAsset</code></td><td><code>Id</code>、<code>Name</code></td><td><code>Result.Id</code>。素材要 <code>ACTIVE</code> 才能改：刚登记还在 <code>PROCESSING</code> 时本站会先等它变 <code>ACTIVE</code>（最多 15 秒）再改；还没好就回 <code>C400999</code>（见 5.3）。批量流水线请对<b>要修改的那一个素材</b>轮询 <code>GetAsset</code> 到 <code>ACTIVE</code> 再调</td></tr>
+    <tr><td><code>DeleteAsset</code></td><td><code>Id</code></td><td>—</td></tr>
+    <tr><td><code>CreateVisualValidateSession</code></td><td><code>CallbackURL</code>（认证完成后跳回的地址）、<code>ProjectName</code> 默认 <code>default</code></td><td><code>Result.H5Link</code>（真人认证页面，<b>约 120 秒内打开</b>）、<code>Result.BytedToken</code></td></tr>
+    <tr><td><code>GetVisualValidateResult</code></td><td><code>BytedToken</code></td><td>HTTP 200，按 <code>Result.state</code> 判断：<code>PENDING</code> = 用户还没扫码 / 认证中，继续轮询（建议每 3 秒，<code>Result.RetryAfter</code>）；<code>OK</code> = 认证完成，<code>Result.body</code> = 认证生成的素材组 ID（如 <code>group-20261118160831-r2wqd</code>）；<code>EXPIRED</code> = 建会话后 10 分钟仍未完成，停止轮询、重新调 <code>CreateVisualValidateSession</code>。其他值视为失败，停止轮询</td></tr>
+  </table></div>
+  <p class="muted">真人认证（H5）用于需要使用真人素材的场景，按需使用，认证结果以接口返回为准。</p>
+<pre><code># 等待中（还没扫码 / 认证中）
+{"ResponseMetadata": {"RequestId": "…", "Action": "GetVisualValidateResult", ...},
+ "Result": {"state": "PENDING", "ElapsedSeconds": 12, "RetryAfter": 3, "ExpiresAt": 1795060815,
+            "Message": "等待用户扫码完成真人认证（H5 链接需在创建后约 120 秒内打开），请每 3 秒查询一次"}}
+# 完成
+{"ResponseMetadata": {...}, "Result": {"state": "OK", "body": "group-20261118160831-r2wqd"}}
+# 过期
+{"ResponseMetadata": {...}, "Result": {"state": "EXPIRED", "ElapsedSeconds": 615, "Message": "会话已过期：…请重新调用 CreateVisualValidateSession 获取新链接"}}</code></pre>
+  <p class="muted">2026-11-19 前，等待中返回的是 <code>400 InvalidParameter / upstream returned no Result</code>（上游素材库在认证完成前不返回结果），现已改为上面的 <code>PENDING</code>。注意：上游对「还没扫码」「认证中」「认证没通过」返回的是同一句话，本站分不出来，都报 <code>PENDING</code>；用户在 H5 页面看到认证失败时，请直接重新建会话，不必等到 <code>EXPIRED</code>。认证通过后返回的素材组 ID 目前在本线路的素材库里还查不到（2026-11-18 实测 404），如何使用以官方答复为准。</p>
+
+  <h3>5.3 返回与错误格式</h3>
+<pre><code>// 成功
+{"ResponseMetadata": {"RequestId": "...", "Action": "CreateAsset", "Version": "2024-01-01", "Service": "ark", "Region": "cn-beijing"},
+ "Result": {"Id": "asset-20261118145522-jzgn4"}}
+
+// 失败
+{"ResponseMetadata": {"RequestId": "...", "Action": "GetAsset", ...,
+ "Error": {"Code": "NotFound", "Message": "资源不存在或不属于当前账号"}}}</code></pre>
+  <p><b><code>GetAsset</code> 的完整返回</b>（2026-12-11 实测；素材地址里的临时签名用 … 省略，真实返回是可下载的完整 URL）：</p>
+<pre><code>// ① 处理中（刚创建，通常几秒）
+{"ResponseMetadata": {"RequestId": "458df65e04acbfcddbf68f0ef0ee3d9d", "Action": "GetAsset", "Version": "2024-01-01",
+                      "Service": "ark", "Region": "cn-beijing", "UpstreamRequestId": "d6c9e4f6-6da1-4afe-b3da-69362155865c"},
+ "Result": {"Id": "asset-20261211182838-pmqsb", "GroupId": "group-20261211182836-4wisb",
+            "Status": "Processing", "AssetType": "Image", "Name": "示例-风景图",
+            "URL": "https://picsum.photos/id/1015/800/600.jpg",
+            "Error": {"Code": "", "Message": ""}, "Moderation": {"Strategy": "Default"},
+            "ProjectName": "default", "CreateTime": "2026-12-11T10:28:38Z", "UpdateTime": "2026-12-11T10:28:38Z",
+            "StatusText": "处理中：素材还在转存 / 审核，请继续轮询 GetAsset"}}
+
+// ② 可用：StatusText 里写了怎么用
+{"ResponseMetadata": {...},
+ "Result": {"Id": "asset-20261211182838-pmqsb", "GroupId": "group-20261211182836-4wisb",
+            "Status": "Active", "AssetType": "Image", "Name": "示例-风景图",
+            "URL": "https://zhenjiang1.zos.ctyun.cn/bucket-9923/…/attempt-1?X-Amz-Signature=…",
+            "Error": {"Code": "", "Message": ""}, "Moderation": {"Strategy": "Default"},
+            "ProjectName": "default", "CreateTime": "2026-12-11T10:28:38Z", "UpdateTime": "2026-12-11T10:28:52Z",
+            "StatusText": "可用：生成视频时在 content 里写 asset://素材ID"}}
+
+// ③ 处理失败：Error.Code 是原因，Error.Hint 是排查建议，可直接展示给用户
+{"ResponseMetadata": {...},
+ "Result": {"Id": "asset-20261211182620-v8lwu", "GroupId": "group-20261118145521-l8rz6",
+            "Status": "Failed", "AssetType": "Image", "Name": "example-failed-20261211",
+            "URL": "https://httpbin.org/drip?duration=9&amp;numbytes=10&amp;code=200",
+            "Error": {"Code": "FormatUndetectable",
+                      "Message": "无法识别素材格式，可能文件损坏或格式异常。",
+                      "Hint": "上游无法识别文件格式：地址返回的可能是网页 / HTML、文件损坏或格式异常。请确认 URL 直接指向图片（jpg/png/webp/gif/bmp/heic）、视频（mp4/mov/webm）或音频（mp3/wav/m4a/aac/ogg/flac）文件。"},
+            "Moderation": {"Strategy": "Default"},
+            "ProjectName": "default", "CreateTime": "2026-12-11T10:26:20Z", "UpdateTime": "2026-12-11T10:26:42Z",
+            "StatusText": "处理失败：素材没有入库、不能使用；具体原因见 Error"}}</code></pre>
+  <p class="muted">另有视频任务（提交 / 查询成功 / 查询失败）的完整响应示例见第 2、6、9 节。</p>
+  <p class="muted"><code>RequestId</code> 是本站的请求 ID，与响应头 <code>X-Request-Id</code> 相同，反馈问题时提供它即可定位；上游自己的请求 ID 若有，放在 <code>UpstreamRequestId</code>。</p>
+  <div class="tbl"><table class="nw1">
+    <tr><th>HTTP</th><th>Error.Code</th><th>说明</th></tr>
+    <tr><td>401</td><td><code>InvalidToken</code></td><td>令牌无效或已禁用</td></tr>
+    <tr><td>400</td><td><code>InvalidAction</code> / <code>InvalidVersion</code></td><td>Action 不在上表，或 Version 不是 <code>2024-01-01</code></td></tr>
+    <tr><td>400</td><td><code>MissingParameter.Id</code> / <code>MissingParameter.GroupId</code></td><td>缺必填参数</td></tr>
+    <tr><td>404</td><td><code>NotFound</code></td><td>素材 / 素材组不存在，或不属于当前账号</td></tr>
+    <tr><td>400</td><td><code>InvalidParameter.FileSize</code></td><td>音频超过 15MB（15,728,640 字节），素材库不收（见 5.4 限制表）</td></tr>
+    <tr><td>400</td><td><code>C400999</code>（另有 <code>AssetStatus</code>）</td><td>UpdateAsset：素材状态正在同步中（等了 15 秒仍是 <code>PROCESSING</code>），请轮询 <code>GetAsset</code> 到 <code>ACTIVE</code> 后再改；<code>InvalidParameter.AssetStatus</code> = 素材处理失败等不能修改的状态</td></tr>
+    <tr><td>400</td><td><code>InvalidParameter</code>（<code>UpstreamCode</code> = <code>upstream_empty_result</code>）</td><td>上游素材库拒绝登记、没有返回素材 ID，<code>Message</code> 会写明该地址的文件大小 / 类型与常见原因（格式不对、地址不能公网下载等）</td></tr>
+    <tr><td>409</td><td><code>AssetProviderMismatch</code></td><td>旧素材通道参数不匹配（仅历史素材可能出现）：不需要传 <code>AssetProvider</code>，本站会按记录自动处理</td></tr>
+    <tr><td>413</td><td><code>FileTooLarge</code> / <code>RequestEntityTooLarge</code></td><td>上传文件超过 30MB，或素材库接口请求体超过 1MB（JSON 格式，带 <code>RequestId</code>）</td></tr>
+    <tr><td>415</td><td>（空）</td><td>请求头没带 <code>Content-Type: application/json</code></td></tr>
+    <tr><td>429</td><td><code>TooManyRequests</code></td><td>火山原生素材库超过 300 RPM：降低请求频率，或改用第 4 节的 URL 直传（把素材公网 URL 直接写进 <code>content</code>，不经过素材库，没有素材并发限制）。平台入口单 IP 并发连接超限也会返回 429（见第 1 节）</td></tr>
+  </table></div>
+
+  <h3>5.3.1 素材处理失败（CreateAsset 成功但 Status = FAILED）</h3>
+  <p>这类失败不是接口报错：<code>CreateAsset</code> 返回 200 + 素材 ID，几秒到几分钟后 <code>GetAsset</code> 的 <code>Status</code> 变成 <code>FAILED</code>，细节在 <code>Result.Error</code>（本站另附 <code>Error.Hint</code> 中文排查建议）。2026-12-10 实测的上游错误码：</p>
+  <div class="tbl"><table class="nw1">
+    <tr><th>Error.Code</th><th>含义</th><th>怎么排查</th></tr>
+    <tr><td><code>DownloadFailed</code><br><span class="muted">asset source could not be downloaded</span></td><td>上游下载你给的 <code>URL</code> 失败（连不上、404、403、超时），素材没有入库；可能长时间停在 <code>Processing</code> 后才报</td><td>① 地址必须公网直链：不用登录、不跳网页、不受防盗链 / Referer 限制；② 不要用内网、localhost、非常规端口；③ 源站要能稳定下载（限速、随机 5xx、超时都会失败）；④ 用 <b>GET</b> 从别的机器确认能直接拿到 200 / 206 与正确的 <code>Content-Type</code>，例如 <code>curl -sS -L -r 0-0 -o /dev/null -D - "URL"</code>（看状态码与 <code>Content-Range: bytes 0-0/总大小</code>）；<b>预签名链接可能只签名了 GET，HEAD（<code>curl -I</code>）返回 403 不代表链接不可下载</b></td></tr>
+    <tr><td><code>FormatUndetectable</code><br><span class="muted">无法识别素材格式，可能文件损坏或格式异常</span></td><td>地址返回的不是可识别的图片 / 视频 / 音频（例如网页 / HTML、下载页、损坏文件）</td><td>确认 URL 直接指向媒体文件（jpg/png/webp/gif/bmp/tiff/heic、mp4/mov/webm、mp3/wav/m4a/aac/ogg/flac），不是网页或跳转页</td></tr>
+    <tr><td><code>TypeMismatch</code><br><span class="muted">上传素材类型与声明类型不一致</span></td><td>文件实际类型与 <code>AssetType</code> 不符（例如声明 <code>Video</code> 但地址是图片）</td><td>修改 <code>AssetType</code> 或更换素材</td></tr>
+    <tr><td>内容安全类错误</td><td>素材没通过上游内容审核</td><td>换合规素材；审核策略由上游决定</td></tr>
+  </table></div>
+  <p class="muted"><b>本站已在创建前预检（2026-12-10 起，2026-12-14 更新）</b>：地址明确不可访问（GET 返回 401/403/404 等明确 4xx，HEAD 4xx 会先经 GET 复核，429/5xx 等瞬时错误不算）、内容明确不是媒体文件、或类型与 <code>AssetType</code> 不符时，<code>CreateAsset</code> 直接返回 400（<code>InvalidParameter.URL</code> / <code>.Format</code> / <code>.TypeMismatch</code>），不需要等上游处理；预检超时或拿不准时仍然放行，由上游最终判断。排查技巧：拿不准 <code>URL</code> 能不能被拉取时，还可以先用 5.4 的「按链接转存」（<code>POST /v1/api/asset/upload</code>，JSON 传 <code>{"URL": "..."}</code>）：本站会先下载再登记，下载失败直接返回 <code>FetchFailed</code> 和具体原因。实测（2026-12-10）：指向本站一个不存在的文件，<code>CreateAsset</code> 当场返回 200 + 素材 ID，约 2 分 43 秒后 <code>Status</code> = <code>Failed</code>、<code>Error.Code</code> = <code>DownloadFailed</code>、<code>Error.Message</code> = <code>asset source could not be downloaded</code>。</p>
+
+  <h3>5.4 上传文件 / 按链接转存（本站提供）</h3>
+  <p>素材库只收公网地址。三种来源都可以：① 自己已有的公网地址，直接填进 <code>CreateAsset</code> 的 <code>URL</code>（见 5.1）；② 本地文件，传到本站；③ 别处的链接（上游拉不到、很快过期、需要换个稳定地址时），让本站下载转存。②③ 都会换回一个 <b>72 小时内有效</b>的本站公网地址：<b>不带 <code>GroupId</code> 时不会登记素材，可直接把这个 URL 填进生成请求的 <code>content</code>（URL 直传，不经过素材库，没有素材并发限制）</b>；带上 <code>GroupId</code> 时顺手登记成素材，直接返回素材 ID（受素材库并发限制）。</p>
+  <div class="tbl"><table class="nw1">
+    <tr><th>项目</th><th>内容</th></tr>
+    <tr><td>地址</td><td><code>POST https://api.xibuchantou.com/v1/api/asset/upload</code></td></tr>
+    <tr><td>请求体</td><td>上传：文件本身（<code>Content-Type</code> 写文件类型，如 <code>image/png</code>），或 <code>multipart/form-data</code> 的 <code>file</code> 字段<br>转存：<code>Content-Type: application/json</code>，<code>{"URL": "https://…"}</code>（只能是公网 http / https 地址，最多跟 3 次跳转，2 分钟内下完）</td></tr>
+    <tr><td>可选参数</td><td><code>GroupId</code>（填了就登记成素材）、<code>AssetType</code>（<code>Image</code> / <code>Video</code> / <code>Audio</code>，不填按文件自动判断）、<code>Name</code>；写在 URL 查询串上，转存时也可以写在 JSON 里（<code>AssetProvider</code> 是已废弃的旧参数，传了会被忽略）</td></tr>
+    <tr><td>支持格式</td><td>图片 jpg / png / webp / gif / bmp / heic；视频 mp4 / mov / webm；音频 mp3 / wav / m4a / aac / ogg / flac（按文件内容识别，扩展名不算）</td></tr>
+    <tr><td>限制</td><td>单个文件 ≤ 30MB（超过返回 413 <code>FileTooLarge</code>，JSON 格式、带 RequestId）；每个账号 24 小时内 ≤ 200 个、合计 ≤ 2GB；不收费</td></tr>
+    <tr><td>返回</td><td><code>Registered</code>：是否登记成了素材（只有带 <code>GroupId</code> 才会登记）；没登记时 <code>Hint</code> 说明怎么登记；登记了有 <code>AssetId</code> 与 <code>AssetStatus</code>（等到 8 秒内的状态，一般已是 <code>ACTIVE</code>）；文件明显过不了素材库限制时有 <code>Warnings</code></td></tr>
+    <tr><td>保存</td><td>72 小时后自动删除；存储空间紧张时会提前删除最早的文件（1 小时内上传的不删）。需要长期使用请登记成素材</td></tr>
+  </table></div>
+<pre><code># 只换公网地址
+curl -X POST "https://api.xibuchantou.com/v1/api/asset/upload" \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: image/png" \
+  --data-binary @product.png
+# 返回 {"ResponseMetadata": {...}, "Result": {"URL": "https://api.xibuchantou.com/files/d751….png",
+#        "Bytes": 20095, "ContentType": "image/png", "ExpiresAt": 1795247736}}
+
+# 上传并登记成素材（multipart 写法）
+curl -X POST "https://api.xibuchantou.com/v1/api/asset/upload?GroupId=group-20261118145521-l8rz6&amp;Name=主图" \
+  -H "Authorization: Bearer sk-你的令牌" \
+  -F "file=@product.png"
+# 返回的 Result 里多了 "AssetId": "asset-…"、"GroupId": "group-…"，之后照 5.1 ③ 查到 ACTIVE 即可使用
+
+# 按链接转存（可同时登记）
+curl -X POST "https://api.xibuchantou.com/v1/api/asset/upload" \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{"URL": "https://example.com/photo.jpg", "GroupId": "group-20261118145521-l8rz6", "Name": "参考图"}'</code></pre>
+  <p class="muted">地址过期后无法再下载；素材登记成功（ACTIVE）后火山已存了一份，不受影响。返回的地址也可以直接填进生成请求的 content（URL 直传：不经过素材库，没有素材并发限制）。</p>
+
+  <h3 id="asset-limits">5.5 大文件走哪个入口、各项限制在哪一步校验</h3>
+  <div class="tbl"><table>
+    <tr><th>文件</th><th>入口</th><th>限制</th><th>在哪一步拦</th></tr>
+    <tr><td><b>任何公网 URL（推荐，批量 / 高并发）</b></td><td>直接写进生成请求 <code>content</code> 的 <code>image_url</code> / <code>video_url</code> / <code>audio_url</code>（<b>URL 直传</b>，不登记素材库）</td><td><b>不经素材库，没有素材并发限制</b></td><td>生成任务提交时校验</td></tr>
+    <tr><td>≤ 30MB 的本地文件</td><td><code>POST /v1/api/asset/upload</code>（不带 GroupId 拿到 URL 直接填进 content，URL 直传；可带 GroupId 一步登记）</td><td>单个 ≤ 30MB</td><td>本站上传接口（超过返回 413 JSON）</td></tr>
+    <tr><td>&gt; 30MB 的文件（如 150MB 视频）</td><td>先放到你自己的公网地址（对象存储 / CDN，能直接下载、不用登录），再调 <code>CreateAsset</code> 登记 URL</td><td>不经过本站上传，没有 30MB 限制</td><td>素材库登记（CreateAsset）</td></tr>
+    <tr><td>音频</td><td>同上</td><td><b>≤ 15MB（15,728,640 字节）</b>，mp3 / wav</td><td><b>登记素材（CreateAsset）这一步</b>：上游当场拒绝。本站在转发前会尽量查文件大小（HEAD，或 HEAD 不可用时用 GET <code>Range: bytes=0-0</code> 读总长，所以预签名链接也能查），查到超了就返回 400 <code>InvalidParameter.FileSize</code>；查不到大小时交上游判断（仍可能被拒）。只上传不登记时会成功（返回 <code>Registered: false</code> 和 <code>Warnings</code>），因为本站上传接口只限 30MB</td></tr>
+    <tr><td>视频</td><td>同上</td><td>登记实测 150MB 可以（见下）；生成时参考视频合计 ≤ 15 秒</td><td>时长在生成任务提交时由上游校验</td></tr>
+  </table></div>
+  <p class="muted">2026-11-19 实测：音频 15,728,596 字节登记成功、15,729,996 字节被拒；视频 149,859,213 字节（15 秒 1080p mp4）经公网 URL 登记约 40 秒后 ACTIVE，并作为参考视频生成 480p 4 秒成功（191,254 tokens）；60MB、40MB 视频与 20 秒音频也都登记成功。</p>
+  <p>150MB 视频验收样例（把 URL 换成你的公网地址；本站上传接口不接收 30MB 以上的文件）：</p>
+<pre><code># ① 登记：URL 必须能公网直接下载（不需要登录、不跳转到网页）
+curl -X POST "https://api.xibuchantou.com/v1/api/asset?Action=CreateAsset&amp;Version=2024-01-01" \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{"GroupId": "group-你的素材组", "AssetType": "Video",
+       "URL": "https://你的对象存储/path/video-150mb.mp4", "Name": "验收-150MB"}'
+# 返回 {"ResponseMetadata": {"RequestId": "…"}, "Result": {"Id": "asset-20261119112422-z4t8w"}}
+
+# ② 每 5–10 秒查一次，150MB 一般 30–60 秒变 ACTIVE（失败为 FAILED）
+curl -X POST "https://api.xibuchantou.com/v1/api/asset?Action=GetAsset&amp;Version=2024-01-01" \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{"Id": "asset-20261119112422-z4t8w"}'
+
+# ③ 作为参考视频生成（参考视频总时长 ≤ 15 秒）
+curl -X POST https://api.xibuchantou.com/v1/video/generations \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{"model": "doubao-seedance-2-0-260128", "prompt": "参考视频1的镜头运动方式，生成一段海边日落的新画面",
+       "metadata": {"resolution": "480p", "ratio": "16:9", "duration": 4, "generate_audio": false,
+         "content": [{"type": "video_url", "video_url": {"url": "asset://asset-20261119112422-z4t8w"}, "role": "reference_video"}]}}'</code></pre>
+</section>
+
+<section id="native">
+  <h2>6. 火山原生写法（可选）</h2>
+  <p>已经按火山方舟官方接口（Contents Generations API）写好代码的，只需把地址换成本站、密钥换成本站 <code>sk-</code> 令牌，请求体不用改。计费、预扣、退款与第 2 节的写法完全相同。用官方 SDK（Python <code>volcengine-python-sdk[ark]</code>、Go <code>ark-runtime-go</code>、Java <code>ark-runtime</code>）时把 <code>base_url</code> 设成 <code>https://api.xibuchantou.com/api/v3</code>，<code>api_key</code> 填本站令牌，创建 / 查询 / 列表 / 删除四个方法都能直接用（2026-11-25 用 Python SDK 5.0.25 实测）。Base URL 写成 <code>https://api.xibuchantou.com/ark/api/v3</code> 也等价。</p>
+<pre><code>from volcenginesdkarkruntime import Ark      # pip install 'volcengine-python-sdk[ark]'
+
+client = Ark(base_url="https://api.xibuchantou.com/api/v3", api_key="sk-你的令牌")
+task = client.content_generation.tasks.create(
+    model="doubao-seedance-2-0-260128",
+    content=[{"type": "text", "text": "清晨的城市天际线，航拍缓慢推进"}],
+    resolution="480p", ratio="16:9", duration=4, generate_audio=False,
+)
+print(client.content_generation.tasks.get(task_id=task.id).status)</code></pre>
+  <div class="tbl"><table class="nw1">
+    <tr><th>操作</th><th>地址</th></tr>
+    <tr><td>提交任务</td><td><code>POST https://api.xibuchantou.com/api/v3/contents/generations/tasks</code></td></tr>
+    <tr><td>查询任务</td><td><code>GET https://api.xibuchantou.com/api/v3/contents/generations/tasks/{id}</code></td></tr>
+    <tr><td>任务列表</td><td><code>GET https://api.xibuchantou.com/api/v3/contents/generations/tasks</code>（见 6.1）</td></tr>
+    <tr><td>取消 / 删除</td><td><code>DELETE https://api.xibuchantou.com/api/v3/contents/generations/tasks/{id}</code>（见 6.2）</td></tr>
+  </table></div>
+<pre><code>curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{
+    "model": "doubao-seedance-2-0-260128",
+    "content": [
+      {"type": "text", "text": "以图1为主体，镜头缓慢向前推进，傍晚光线"},
+      {"type": "image_url", "image_url": {"url": "asset://asset-20261118145522-jzgn4"}, "role": "reference_image"}
+    ],
+    "resolution": "480p", "ratio": "16:9", "duration": 4,
+    "generate_audio": false, "watermark": false
+  }'
+
+# 返回（与火山一致，id / task_id 直接是官方任务 ID）
+{"id": "cgt-20261118145533-48e09", "task_id": "cgt-20261118145533-48e09",
+ "site_task_id": "task_20t3mLuwbu2RGSpVmAR66hfeC0ajswyw", "upstream_task_id": "cgt-20261118145533-48e09"}</code></pre>
+  <p><code>content</code> 里：<code>text</code> 是提示词（与官方一样可选：只传参考图 / 视频 / 音频也行，Seedance 2.5 还可以只传音频），其余项是素材（写法见第 4 节，<code>url</code> 可以是公网地址、<code>data:</code> base64 或 <code>asset://素材ID</code>）。官方的顶层参数都照原样生效：<code>resolution</code>、<code>ratio</code>、<code>duration</code>、<code>frames</code>、<code>seed</code>、<code>generate_audio</code>、<code>watermark</code>、<code>return_last_frame</code>、<code>draft</code>、<code>output_format</code>（2.5）、<code>omni_reference_task_type</code>（2.5）、<code>tools</code>（联网搜索）、<code>execution_expires_after</code>、<code>priority</code>、<code>safety_identifier</code>，提示词末尾的 <code>--rs 720p --rt 16:9 --dur 5</code> 弱校验写法也支持。</p>
+  <p><code>callback_url</code>：任务状态变为 <code>queued</code> / <code>running</code> / <code>succeeded</code> / <code>failed</code> / <code>expired</code> 时，本站向该地址 POST 一次与查询接口相同的任务对象（<code>Content-Type: application/json</code>）；成功 / 失败 / 超时这类结束状态 5 秒内没收到 2xx 会再发，共 3 次，与火山官方一致。地址须为公网 http / https，任务创建 72 小时后不再回调。回调由本站发出（上游不回调）。</p>
+  <p>请求体上限与官方一致为 <b>64MB</b>（单张图 30MB 以内）。上游网关本身只收约 1MB 的请求体，所以请求体超过约 1MB 时，本站会把 <code>content</code> 里的 base64 素材存成本站 72 小时有效的临时地址再提交，客户端不用改；素材较大时仍建议直接给公网 URL 或素材库 <code>asset://</code>，提交更快。</p>
+  <p>查询返回（火山原生格式）：</p>
+<pre><code>GET /api/v3/contents/generations/tasks/cgt-20261118145533-48e09      （写本站 task_… 也可以）
+
+{
+  "id": "cgt-20261118145533-48e09",
+  "task_id": "cgt-20261118145533-48e09",
+  "site_task_id": "task_20t3mLuwbu2RGSpVmAR66hfeC0ajswyw",
+  "model": "doubao-seedance-2-0-260128",
+  "status": "succeeded",
+  "content": {"video_url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedance-2-0/....mp4?..."},
+  "resolution": "480p", "ratio": "16:9", "duration": 4, "framespersecond": 24,
+  "generate_audio": false, "seed": 4009,
+  "usage": {"completion_tokens": 40594, "total_tokens": 40594},
+  "created_at": 1794984939, "updated_at": 1794985084,
+  "status_text": "已完成：视频可下载（见 content.video_url / result_url）"
+}
+
+// 失败任务（2026-12-11 实测）
+{
+  "id": "cgt-20261203230013-dpvo6",
+  "task_id": "cgt-20261203230013-dpvo6",
+  "site_task_id": "task_FnG93YbJfp1G8wmfDpxzF4DqhbJUBl2h",
+  "model": "doubao-seedance-2-0-260128",
+  "status": "failed",
+  "error": {"code": "TaskFailed", "message": "Upstream task not found",
+            "hint": "上游找不到该任务（可能任务已过期或被上游清理）；如有预扣，费用会按实际退回"},
+  "status_text": "失败：视频没有生成，原因见 error；预扣费用会按实际退还"
+}</code></pre>
+  <div class="tbl"><table class="nw1">
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td><code>status</code></td><td><code>queued</code> / <code>running</code>：处理中；<code>succeeded</code>：成功（<code>content.video_url</code> 可下载）；<code>failed</code>：失败（原因见 <code>error.message</code> / <code>error.hint</code>，费用自动退回）。<b>同时返回 <code>status_text</code></b>（中文状态说明）与失败时的 <b><code>error.hint</code></b>（可操作的中文排查建议）</td></tr>
+    <tr><td><code>content.video_url</code></td><td>成片地址，<b>24 小时内有效</b></td></tr>
+    <tr><td><code>content.last_frame_url</code></td><td>请求了 <code>return_last_frame</code> 时返回</td></tr>
+    <tr><td><code>usage.completion_tokens</code></td><td>本次计费 token 数</td></tr>
+  </table></div>
+  <h3>6.1 任务列表</h3>
+<pre><code>GET https://api.xibuchantou.com/api/v3/contents/generations/tasks?page_num=1&amp;page_size=20&amp;filter.status=succeeded
+
+{"items": [ {同上查询返回的任务对象}, ... ], "total": 20}</code></pre>
+  <div class="tbl"><table class="nw1">
+    <tr><th>参数</th><th>说明</th></tr>
+    <tr><td><code>page_num</code></td><td>页码，1–500，默认 1（超出范围返回 400）</td></tr>
+    <tr><td><code>page_size</code></td><td>每页条数，1–500，默认 20（超出范围返回 400）</td></tr>
+    <tr><td><code>filter.status</code></td><td><code>queued</code> / <code>running</code> / <code>succeeded</code> / <code>failed</code> / <code>cancelled</code> / <code>expired</code>（其他值返回空列表）</td></tr>
+    <tr><td><code>filter.task_ids</code></td><td>任务 ID，可重复写多个，或用英文逗号分隔</td></tr>
+    <tr><td><code>filter.model</code></td><td>模型名，如 <code>doubao-seedance-2-0-260128</code></td></tr>
+  </table></div>
+  <p class="muted">列出当前账号的全部视频任务（包括用 <code>/v1/video/generations</code> 提交的），按提交时间倒序。</p>
+  <h3>6.2 取消 / 删除任务</h3>
+<pre><code>DELETE https://api.xibuchantou.com/api/v3/contents/generations/tasks/{id}</code></pre>
+  <div class="tbl"><table class="nw1">
+    <tr><th>任务状态</th><th>效果</th></tr>
+    <tr><td><code>queued</code></td><td>取消排队，费用全额退回（状态变为 <code>cancelled</code>）。排队通常只有几秒，任务开始生成后就不能取消，会返回 409</td></tr>
+    <tr><td><code>running</code></td><td>不能取消，返回 409，请等它结束</td></tr>
+    <tr><td><code>succeeded</code> / <code>failed</code> / <code>cancelled</code></td><td>删除记录：之后列表和查询都不再返回（已生成的视频地址照常在有效期内可下载）</td></tr>
+  </table></div>
+  <p class="muted">这套写法的 <code>id</code> 与火山官方一致，是官方任务 ID <code>cgt-…</code>；查询、列表的 <code>filter.task_ids</code>、取消 / 删除，写官方 ID 或本站 <code>task_…</code> 都可以。</p>
+  <h3 id="native-errors">6.3 错误码（与官方一致）</h3>
+  <div class="tbl"><table>
+    <tr><th>HTTP</th><th><code>error.code</code></th><th>什么时候</th></tr>
+    <tr><td>401</td><td><code>AuthenticationError</code>（<code>type</code>: Unauthorized）</td><td>没带令牌、令牌错误或已禁用</td></tr>
+    <tr><td>400</td><td><code>MissingParameter</code></td><td>缺 <code>model</code> 或 <code>content</code></td></tr>
+    <tr><td>400</td><td><code>InvalidParameter</code> / <code>InvalidParameter.TaskTypeConstraint</code> …</td><td>参数不合法，<code>message</code> 是上游原文（如图片超过 9 张、比例不支持）</td></tr>
+    <tr><td>404</td><td><code>InvalidEndpointOrModel.NotFound</code></td><td>模型不存在，或当前令牌无权使用该模型</td></tr>
+    <tr><td>404</td><td><code>TaskNotFound</code></td><td>查询 / 删除的任务不存在或不属于当前账号</td></tr>
+    <tr><td>409</td><td><code>InvalidAction.TaskRunning</code></td><td>任务已在生成中，不能取消</td></tr>
+  </table></div>
+  <h3 id="vs-official">6.4 与火山方舟官方接口的对照（2026-11-25 实测）</h3>
+  <p>同一请求分别发给上游和本站，36 组参数对拍，除 4k 外结果一致：参考图 2.0 最多 9 张、2.5 最多 30 张；参考视频 2.0 最多 3 个、2.5 最多 10 个；参考音频 2.0 最多 3 段（不能只传音频）、2.5 最多 10 段（可以只传音频）；首帧 / 首尾帧 / 全模态参考不能混用；时长、比例、分辨率、<code>output_format</code>、<code>omni_reference_task_type</code>、样片（只出 480p、仅 2.5）等校验与上游逐条一致，超限的请求由上游当场拒绝、不扣费。</p>
+  <div class="tbl"><table>
+    <tr><th>项目</th><th>火山官方</th><th>本站</th></tr>
+    <tr><td>4k 输出</td><td>2.0 / 2.5 支持</td><td class="ok">支持（2026-12-03 起，由官转线路出片）</td></tr>
+    <tr><td>样片有效期</td><td>2026-10-28 起创建的 14 天</td><td>相同</td></tr>
+    <tr><td>回调 <code>callback_url</code></td><td>方舟按状态变化回调</td><td>相同（由本站代发，见上文）</td></tr>
+    <tr><td>请求体 / base64 素材</td><td>请求体 ≤ 64MB，单图 &lt; 30MB</td><td>相同（超过约 1MB 时本站把 base64 素材换成临时地址再提交）</td></tr>
+    <tr><td>素材库</td><td>OpenAPI（AK/SK 签名）</td><td>同样的 Action 与参数，鉴权改为本站 <code>sk-</code> 令牌（见第 5 节）</td></tr>
+    <tr><td>任务 ID</td><td><code>cgt-…</code></td><td>相同，另多返回本站 <code>site_task_id</code></td></tr>
+  </table></div>
+</section>
+
+<section id="cap">
+  <h2>7. 两个模型能力对照</h2>
+  <div class="tbl"><table>
+    <tr><th></th><th>Seedance 2.0<br><code>doubao-seedance-2-0-260128</code></th><th>Seedance 2.5<br><code>doubao-seedance-2-5-260628</code></th></tr>
+    <tr><td>分辨率</td><td colspan="2">480p / 720p / 1080p / 4k（4k 走官转线路）</td></tr>
+    <tr><td>比例</td><td colspan="2">16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 / adaptive</td></tr>
+    <tr><td>时长</td><td>4–15 秒，或 -1</td><td>4–30 秒，或 -1</td></tr>
+    <tr><td>声音</td><td class="ok">支持</td><td class="ok">支持</td></tr>
+    <tr><td>文生 / 首帧 / 首尾帧 / 参考图</td><td class="ok">支持</td><td class="ok">支持</td></tr>
+    <tr><td>参考视频（视频生视频）</td><td class="ok">支持</td><td class="ok">支持</td></tr>
+    <tr><td>样片模式（draft，见 8.6）</td><td>不支持</td><td class="ok">支持</td></tr>
+    <tr><td>输出格式</td><td>mp4</td><td>mp4 / mov</td></tr>
+  </table></div>
+  <p class="muted">以上取值由本站对线上线路逐项实测（2026-11-18；4k 于 2026-12-03 起开放，2.0 / 2.5 均真实出片，4 秒 4K 约 78.6 万 token）。4k 请求由官转线路出片，其余分辨率仍走线上线路。</p>
+</section>
+
+<section id="scenes">
+  <h2>8. 常用场景示例</h2>
+  <h3>8.1 首帧图生视频（比例跟随图片）</h3>
+<pre><code>{
+  "model": "doubao-seedance-2-0-260128",
+  "prompt": "玻璃杯缓缓被注满清水，光影在木桌上流动",
+  "metadata": {
+    "resolution": "720p", "ratio": "adaptive", "duration": 5, "generate_audio": false,
+    "content": [
+      {"type": "image_url", "image_url": {"url": "https://你的图片地址/first.jpg"}, "role": "first_frame"}
+    ]
+  }
+}</code></pre>
+  <h3>8.2 首尾帧</h3>
+<pre><code>"content": [
+  {"type": "image_url", "image_url": {"url": "https://.../first.jpg"}, "role": "first_frame"},
+  {"type": "image_url", "image_url": {"url": "https://.../last.jpg"},  "role": "last_frame"}
+]</code></pre>
+  <h3>8.3 多参考图</h3>
+<pre><code>{
+  "model": "doubao-seedance-2-5-260628",
+  "prompt": "图1中的玻璃杯放在图2的木桌上缓慢旋转",
+  "metadata": {
+    "resolution": "720p", "ratio": "16:9", "duration": 5, "generate_audio": false,
+    "content": [
+      {"type": "image_url", "image_url": {"url": "https://.../cup.jpg"},   "role": "reference_image"},
+      {"type": "image_url", "image_url": {"url": "https://.../table.jpg"}, "role": "reference_image"}
+    ]
+  }
+}</code></pre>
+  <h3>8.4 参考视频（视频生视频）</h3>
+<pre><code>{
+  "model": "doubao-seedance-2-0-260128",
+  "prompt": "参考视频1的镜头运动方式，生成一段海边日落的新画面",
+  "metadata": {
+    "resolution": "480p", "ratio": "16:9", "duration": 5, "generate_audio": false,
+    "content": [
+      {"type": "video_url", "video_url": {"url": "https://.../source.mp4"}, "role": "reference_video"}
+    ]
+  }
+}</code></pre>
+  <div class="note">2.5 若提示词是「把视频改成水彩风格」这类<b>编辑原视频</b>的说法，模型会按视频编辑处理，要求比例和时长跟随原视频：此时请去掉 <code>ratio</code> 和 <code>duration</code>；只是参考运镜 / 动作时照常填写即可。</div>
+  <h3>8.5 带声音、固定种子、要最后一帧</h3>
+<pre><code>"metadata": {"resolution": "1080p", "ratio": "9:16", "duration": 8,
+             "generate_audio": true, "seed": 42, "return_last_frame": true}</code></pre>
+  <h3 id="draft">8.6 样片模式（draft，仅 Seedance 2.5）</h3>
+  <p>先用 <code>draft: true</code> 出一条便宜的 <b>480p 样片</b>，看构图、动作、运镜对不对；满意了再用样片的任务 ID 转成 <b>1080p 成片</b>。成片会沿用样片的提示词、参考素材、时长、比例、种子和声音设置，画面和动作与样片基本一致。适合要反复「抽卡」的场景：多出几条样片挑一条转成片，比每次都直接出 1080p 省钱。</p>
+  <p><b>第 1 步：生成样片</b>（和普通请求一样，只多一个 <code>draft: true</code>；分辨率不写自动按 480p）</p>
+<pre><code>curl -X POST https://api.xibuchantou.com/v1/video/generations \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{
+    "model": "doubao-seedance-2-5-260628",
+    "prompt": "一只橘猫在窗台上伸懒腰，镜头缓慢推近，午后阳光",
+    "metadata": {"draft": true, "ratio": "16:9", "duration": 5, "generate_audio": true}
+  }'
+
+# 返回
+{"task_id": "task_…", "upstream_task_id": "cgt-…", "status": "queued", …}</code></pre>
+  <p>像普通任务一样查询，<code>SUCCESS</code> 后看 <code>data.result_url</code>（480p 预览）；<code>data.data.draft</code> 为 <code>true</code>。</p>
+  <p><b>第 2 步：样片转成片</b>（<code>content</code> 里只放一个 <code>draft_task</code>，ID 写样片的官方任务 ID <code>cgt-…</code> 或本站任务 ID <code>task_…</code> 都可以）</p>
+<pre><code># 火山原生写法
+curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
+  -H "Authorization: Bearer sk-你的令牌" -H "Content-Type: application/json" \
+  -d '{
+    "model": "doubao-seedance-2-5-260628",
+    "content": [{"type": "draft_task", "draft_task": {"id": "cgt-样片的任务ID"}}],
+    "resolution": "1080p",
+    "output_format": "mp4",
+    "return_last_frame": false,
+    "watermark": false
+  }'
+
+# /v1/video/generations 写法（不写 prompt）
+{
+  "model": "doubao-seedance-2-5-260628",
+  "metadata": {
+    "content": [{"type": "draft_task", "draft_task": {"id": "task_样片的任务ID"}}],
+    "resolution": "1080p"
+  }
+}</code></pre>
+  <p>返回的是一条<b>新的</b>成片任务（新的 <code>task_…</code> / <code>cgt-…</code>），按普通任务查询即可；成片的 <code>data.data.draft</code> 为 <code>false</code>，<code>data.data.draft_task_id</code> 是所用样片的官方任务 ID。</p>
+  <div class="tbl"><table class="nw1">
+    <tr><th>规则</th><th>说明</th></tr>
+    <tr><td>样片</td><td>只出 480p：<code>resolution</code> 不写或写 <code>480p</code>，写别的返回 400。提示词、素材、时长、比例、种子、声音都在这一步定。</td></tr>
+    <tr><td>成片只能带</td><td><code>model</code>（与样片相同，带不带 <code>/yys</code> 均可）、一个 <code>draft_task</code>、<code>resolution</code>（只能 <code>1080p</code>，不写自动 1080p）、<code>output_format</code>（<code>mp4</code> / <code>mov</code>）、<code>return_last_frame</code>、<code>watermark</code>、<code>service_tier</code>、<code>execution_expires_after</code>、<code>callback_url</code>。</td></tr>
+    <tr><td>成片不能带</td><td><code>prompt</code> 或 <code>text</code>、其他图片 / 视频 / 音频素材、<code>duration</code> / <code>seconds</code>、<code>ratio</code>、<code>size</code>、<code>seed</code>、<code>generate_audio</code>、<code>camera_fixed</code>、<code>draft: true</code>：这些都沿用样片，带了直接返回 400（<code>error.param</code> 指出是哪个），不扣费。要改就重新生成样片。</td></tr>
+    <tr><td>样片要求</td><td>必须是当前账号自己的、已成功（<code>SUCCESS</code>）、生成时带了 <code>draft: true</code>、在有效期内（2026-10-28 起创建的样片 14 天，与火山官方一致）的样片，且成片用同一个模型；不满足返回 400 并说明原因。</td></tr>
+    <tr><td>不支持的写法</td><td><code>/v1/videos</code>（OpenAI 写法）不能做样片转成片；Seedance 2.0 不支持样片模式。</td></tr>
+  </table></div>
+  <p><b>计费</b>：样片按 480p 档、成片按 1080p 档分别按实际 token 计费（单价见第 10 节），样片费用不抵扣成片。成片提交时按样片的时长 × 1080p 预扣，完成后按实际 token 结算。实测（2026-11-20，Seedance 2.5、16:9、4 秒、无声）：样片 38,830 token，按 2026-12-16 普通价约 ¥1.77；转成片 196,425 token，约 ¥9.83；成片的构图、动作、种子与样片一致，<code>output_format: mov</code> 与 <code>return_last_frame</code> 均生效。</p>
+</section>
+
+<section id="query">
+  <h2>9. 查询任务与结果</h2>
+<pre><code>GET /v1/video/generations/{task_id}      （写官方任务 ID cgt-… 也可以）
+
+{
+  "code": "success",
+  "upstream_task_id": "cgt-20261118141105-7diyj",
+  "data": {
+    "task_id": "task_C5xZV7Blh6Qtl2szYWQnfmWh2xGuaJHc",
+    "status": "SUCCESS",
+    "status_text": "已完成：视频可下载（见 video_url / content.video_url）",
+    "progress": "100%",
+    "fail_reason": "",
+    "result_url": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedance-2-0/....mp4?...",
+    "quota": 768685,
+    "data": {
+      "status": "succeeded",
+      "resolution": "480p", "ratio": "16:9", "duration": 5, "framespersecond": 24,
+      "generate_audio": false, "seed": 18540,
+      "content": {
+        "video_url": "https://.../....mp4?...",
+        "last_frame_url": "https://.../....png?..."
+      },
+      "usage": {"completion_tokens": 50638, "total_tokens": 50638}
+    }
+  }
+}</code></pre>
+  <div class="tbl"><table>
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td><code>data.status</code></td><td><code>SUBMITTED</code> / <code>QUEUED</code> / <code>IN_PROGRESS</code>：处理中；<code>SUCCESS</code>：成功；<code>FAILURE</code>：失败（原因见 <code>fail_reason</code> / <code>error</code>，上游错误码见 <code>data.data.error.code</code>，如 <code>OutputVideoSensitiveContentDetected.PolicyViolation</code> = 输出视频未通过审核；已冻结的费用自动全额退回）。<b>同时返回 <code>data.status_text</code></b>（中文状态说明：排队中 / 生成中 / 已完成可下载 / 失败）与失败时的 <b><code>data.error.hint</code></b>（可操作的中文排查建议），可直接展示给用户</td></tr>
+    <tr><td><code>data.result_url</code></td><td>成片地址（mp4，24 fps）。<b>链接 24 小时内有效，请及时下载保存。</b></td></tr>
+    <tr><td><code>data.data.content.last_frame_url</code></td><td>请求了 <code>return_last_frame</code> 时返回</td></tr>
+    <tr><td><code>data.data.usage.completion_tokens</code></td><td>本次计费 token 数</td></tr>
+    <tr><td><code>data.quota</code></td><td>本次实际扣费额度（500000 = ¥1）</td></tr>
+  </table></div>
+  <p class="muted">建议每 10–20 秒查询一次；只把 <code>SUCCESS</code> / <code>FAILURE</code> 当作结束，其它值（包括刚提交几秒内可能出现的 <code>NOT_START</code>）都表示仍在处理，继续查询即可。成片带火山方舟 C2PA 官方签名，可在控制台「模型真伪验证」查验。</p>
+  <p class="muted">注意：<code>data.data</code> 是上游原始任务对象，可能滞后（例如任务已经 <code>FAILURE</code>，里面的 <code>output.task_status</code> 仍可能是 <code>PENDING</code>）。<b>状态判断只看外层 <code>data.status</code> / <code>data.status_text</code></b>；失败时 <code>data.result_url</code> 不是可下载地址（示例里是错误文本），不要拿它去下载。上游原始错误码在 <code>data.data.error.code</code> 时优先于 <code>data.error.code</code> 的 <code>TaskFailed</code>。</p>
+  <p>失败任务的查询返回（2026-12-11 实测；<code>data.error</code> 与 <code>data.status_text</code> 可直接展示给用户，<code>quota</code> = 0 表示预扣已全额退回）：</p>
+<pre><code>{
+  "code": "success",
+  "upstream_task_id": "cgt-20261203230013-dpvo6",
+  "data": {
+    "task_id": "task_FnG93YbJfp1G8wmfDpxzF4DqhbJUBl2h",
+    "status": "FAILURE",
+    "status_text": "失败：视频没有生成，原因见 error / hint；预扣费用会按实际退还",
+    "progress": "100%",
+    "fail_reason": "Upstream task not found",
+    "error": {"code": "TaskFailed", "message": "Upstream task not found",
+              "hint": "上游找不到该任务（可能任务已过期或被上游清理）；如有预扣，费用会按实际退回"},
+    "quota": 0,
+    "result_url": "Upstream task not found",
+    "data": {"id": "cgt-20261203230013-dpvo6", "model": "doubao-seedance-2-0-ndyjy4",
+             "output": {"task_id": "cgt-20261203230013-dpvo6", "task_status": "PENDING"}}
+  }
+}</code></pre>
+
+  <h3>9.1 任务 ID 与对账</h3>
+  <p>一条视频会涉及三个编号，<b>对任务请用任务 ID，不要用请求 ID</b>：</p>
+  <div class="tbl"><table class="nw1">
+    <tr><th>编号</th><th>样子</th><th>在哪里</th><th>用途</th></tr>
+    <tr><td>本站任务 ID</td><td><code>task_C5xZ…</code></td><td><code>/v1/video/generations</code> 提交返回的 <code>task_id</code>；原生写法的 <code>site_task_id</code></td><td>在本站查询任务、对本站扣费</td></tr>
+    <tr><td>官方任务 ID</td><td><code>cgt-20261118141105-7diyj</code></td><td>提交和查询返回的 <code>upstream_task_id</code>；原生写法的 <code>id</code></td><td>火山方舟生成的编号，和供应商、火山对账用</td></tr>
+    <tr><td>请求 ID</td><td><code>2026111807491131…</code></td><td>控制台「使用日志」</td><td>每次 HTTP 请求一个，只用于排查单次请求</td></tr>
+  </table></div>
+  <p>同一条视频在使用日志里有两条记录：提交时的<b>预扣</b>和完成后的<b>结算</b>（补扣或「异步任务退款」）。结算由本站后台完成，所以两条的请求 ID 不同；两条记录的详情里都写着「任务 ID task_…；官方任务 ID cgt-…」，按任务 ID 就能把它们和视频对上。</p>
+  <p>按月对账：控制台「账单导出 → 视频任务」列出每条任务的提交时间、本站任务 ID、官方任务 ID、模型、状态、实扣金额，可导出 CSV。</p>
+</section>
+
+<section id="price">
+  <h2>10. 计费</h2>
+  <p>按<b>视频 token</b> 计费，单价看<b>输出分辨率</b>和<b>是否带参考视频</b>；单位：元 / 百万 token。</p>
+  <div class="tbl"><table>
+    <tr><th>模型</th><th>480p / 720p</th><th>1080p</th><th>4k</th><th>480p / 720p（含视频输入）</th><th>1080p（含视频输入）</th><th>4k（含视频输入）</th></tr>
+    <tr><td>Seedance 2.0</td><td>29.90</td><td>33.15</td><td>16.90</td><td>18.20</td><td>20.15</td><td>10.40</td></tr>
+    <tr><td>Seedance 2.5</td><td>45.50</td><td>50.05</td><td>20.15</td><td>27.30</td><td>29.90</td><td>12.35</td></tr>
+  </table></div>
+  <p>输出分辨率是档位名，不是固定像素：实际宽×高由「分辨率档 + 画面比例（ratio）」决定。官方像素尺寸如下（宽×高）：</p>
+  <div class="tbl"><table>
+    <tr><th>分辨率</th><th>16:9</th><th>9:16</th><th>1:1</th><th>4:3</th><th>3:4</th><th>21:9</th></tr>
+    <tr><td>480p（Seedance 2.0）</td><td>864×496</td><td>496×864</td><td>640×640</td><td>752×560</td><td>560×752</td><td>992×432</td></tr>
+    <tr><td>480p（Seedance 2.5）</td><td>854×480</td><td>480×854</td><td>640×640</td><td>752×560</td><td>560×752</td><td>992×432</td></tr>
+    <tr><td>720p</td><td>1280×720</td><td>720×1280</td><td>960×960</td><td>1112×834</td><td>834×1112</td><td>1470×630</td></tr>
+    <tr><td>1080p</td><td>1920×1080</td><td>1080×1920</td><td>1440×1440</td><td>1664×1248</td><td>1248×1664</td><td>2206×946</td></tr>
+    <tr><td>4k</td><td>3840×2160</td><td>2160×3840</td><td>2880×2880</td><td>3326×2494</td><td>2494×3326</td><td>4398×1886</td></tr>
+  </table></div>
+  <p>token 数 = (24 × 时长秒 + 1) × 宽 × 高 ÷ 1024（向下取整）。上游成片比请求的时长多 1 帧（4 秒 → 97 帧，5 秒 → 121 帧）。带参考视频时，时长 = 参考视频秒数 + 输出秒数。按 16:9 的 5 秒视频：</p>
+  <div class="tbl"><table>
+    <tr><th>5 秒 16:9</th><th>Seedance 2.0 token</th><th>Seedance 2.0</th><th>Seedance 2.5 token</th><th>Seedance 2.5</th></tr>
+    <tr><td>480p</td><td>50,638</td><td>约 ¥1.51</td><td>48,437</td><td>约 ¥2.20</td></tr>
+    <tr><td>720p</td><td>108,900</td><td>约 ¥3.26</td><td>108,900</td><td>约 ¥4.95</td></tr>
+    <tr><td>1080p</td><td>245,025</td><td>约 ¥8.12</td><td>245,025</td><td>约 ¥12.26</td></tr>
+    <tr><td>4k</td><td>980,100</td><td>约 ¥16.56</td><td>980,100</td><td>约 ¥19.75</td></tr>
+  </table></div>
+  <p class="muted">上表为当前价格（2026-12-22）：普通客户为火山官方价 6.5 折，代理账号 6.1 折（所有分辨率统一，含 4K 与含视频输入）。4K 官方价为 Seedance 2.0 26 / 16、Seedance 2.5 31 / 19（元/百万 token，含视频输入对应 16、19）。当前按渠道结算折扣动态定价：p 组（结算 6 折）普通 6.5 折 / 代理 6.1 折；t 组（结算 6 折）普通 6.5 折 / 代理 6.1 折。登录后在控制台首页和「模型广场」价格页看到的就是实时价。</p>
+  <p class="muted">提交时按「时长 × 分辨率 × 比例」用同一公式预扣（不写分辨率按 720p；不写比例按 16:9，adaptive 按该档最大面积估；时长默认见 3.2），完成后按上游回报的实际 token 结算，多退少补；失败任务全额退回。账户余额需不少于预扣额。写明分辨率、比例和时长时，预扣与实扣一致（2026-12-15 起预扣按上表逐像素计算，不再出现小额补扣）；带参考视频时输入视频时长不在请求里，该部分在完成时按实际结算。</p>
+  <p class="muted">样片模式（8.6）：样片按上表 480p 档、成片按 1080p 档分别计费，样片费用不抵扣成片；成片按样片时长 × 1080p 预扣。</p>
+  <p class="muted">使用记录里的「异步任务退款」是预扣多出的部分在任务完成后退回，不是任务失败；不写时长（2.5 自选）或写 -1 时按模型上限预扣，完成后按实际时长退差。</p>
+</section>
+
+<section id="errors">
+  <h2>11. 常见错误</h2>
+  <h3 id="error-format">11.1 错误格式</h3>
+  <p>视频接口（<code>/v1/video/generations</code>、<code>/v1/videos</code>）的错误统一为下面的结构：<code>error</code> 对象（OpenAI / 火山写法）与顶层 <code>code</code> / <code>message</code>（兼容旧写法）两套同时给，<code>param</code> 指出是哪个参数，<code>request_id</code> 与响应头 <code>X-Request-Id</code> 相同。</p>
+<pre><code>HTTP 400（2026-12-11 实测）
+{"error": {"code": "InvalidParameter", "type": "invalid_request_error", "param": "resolution",
+           "message": "resolution 取值 \"760p\" 无效：doubao-seedance-2-5-260628 可选 480p、720p、1080p、4k（是不是想写 720p？）",
+           "allowed": ["480p", "720p", "1080p", "4k"], "request_id": "940c7772f824b3e76629f78166522e8f"},
+ "code": "InvalidParameter", "message": "resolution 取值 \"760p\" 无效：…", "data": null}
+
+HTTP 400（上游返回的参数错误也拆成同样结构，不再包在字符串里；上游原错误码放 upstream_code）
+{"error": {"code": "InvalidParameter", "type": "invalid_request_error", "param": "ratio",
+           "message": "ratio 取值 \"7:3\" 无效", "upstream_code": "InvalidParameter", "request_id": "…"},
+ "code": "InvalidParameter", "message": "ratio 取值 \"7:3\" 无效", "data": null}</code></pre>
+  <p class="muted">上游（火山）原样返回的错误，<code>code</code>、<code>param</code>、<code>message</code> 与 <code>type</code>（<code>BadRequest</code>）都照上游给，例如敏感图片：<code>{"error": {"code": "InputImageSensitiveContentDetected.PolicyViolation", "type": "BadRequest", "param": "…", "message": "…Request id: …", "request_id": "…"}, …}</code>，HTTP 400，不扣费。上游没给 <code>param</code> 时本站从报错文字推断（如 <code>content[0].image_url.url</code>）。上面两个示例是本站自己校验出的错误，<code>type</code> 为 <code>invalid_request_error</code>。</p>
+  <p class="muted">火山原生写法（第 6 节）的错误为 <code>{"error": {"code", "message", "param", "type": "BadRequest", "request_id"}}</code>；查询到的失败任务 <code>error.code</code> 优先是上游错误码（如 <code>OutputVideoSensitiveContentDetected.PolicyViolation</code>），上游没给时用 <code>TaskFailed</code>，上游原始码同时保留在 <code>data.data.error.code</code>；素材库接口为 <code>ResponseMetadata.Error</code>（见 5.3）。视频、素材库、上传、火山原生写法这些接口的响应头都有 <code>X-Request-Id</code>，反馈问题时附上它。</p>
+  <h3>11.2 常见报错</h3>
+  <div class="tbl"><table>
+    <tr><th>返回信息（节选）</th><th>原因与处理</th></tr>
+    <tr><td><code>param: resolution</code>，<code>resolution 取值 … 无效</code></td><td>分辨率只能是 480p / 720p / 1080p / 4k（没有 760p 这一档）</td></tr>
+    <tr><td><code>param: size</code></td><td><code>/v1/videos</code> 的 size 写法认不出（如 <code>big</code>），或换算出的档该模型不支持，见 3.3</td></tr>
+    <tr><td><code>param: ratio</code>，<code>the parameter ratio ... is not valid</code></td><td>比例不在支持列表，见 3.2</td></tr>
+    <tr><td><code>the parameter duration ... is not valid</code></td><td>时长超出范围：2.0 为 4–15，2.5 为 4–30，或 -1</td></tr>
+    <tr><td><code>the parameter seed ... must be greater than or equal to -1</code></td><td>seed 需 ≥ -1 的整数</td></tr>
+    <tr><td><code>first/last frame content cannot be mixed with reference media content</code></td><td>首尾帧与参考图 / 参考视频不能同时用</td></tr>
+    <tr><td><code>Seedance identified your task as video editing ... ratio and duration</code></td><td>编辑类提示词需去掉 ratio / duration，见 8.4</td></tr>
+    <tr><td><code>InputImageSensitiveContentDetected.*</code> / <code>OutputVideoSensitiveContentDetected.*</code></td><td>输入图片 / 输出视频未通过上游内容审核（含疑似版权、真人等），换素材或改提示词；提交时被拒是 HTTP 400，生成中被拒是任务 <code>FAILURE</code>，均不扣费</td></tr>
+    <tr><td><code>param: draft</code>，<code>不支持样片模式</code></td><td>只有 Seedance 2.5 支持样片模式，2.0 去掉 <code>draft</code></td></tr>
+    <tr><td><code>样片模式（draft=true）只出 480p</code></td><td>样片的 <code>resolution</code> 只能写 480p 或不写</td></tr>
+    <tr><td><code>使用 draft_task 时 content 里只能有这一项</code> / <code>样片转成片会沿用样片的 …</code></td><td>成片只能带 draft_task 和 8.6 列出的字段；提示词、素材、时长、比例、种子、声音都沿用样片，要改请重新生成样片</td></tr>
+    <tr><td><code>样片任务 … 不存在或不属于当前账号</code> / <code>不是样片</code> / <code>还没生成完</code> / <code>已超过有效期</code></td><td>draft_task.id 要填自己账号下、带 <code>draft: true</code> 生成、已成功、14 天内的样片任务 ID（cgt-… 或 task_…）</td></tr>
+    <tr><td><code>insufficient_user_quota</code> / 余额不足</td><td>账户余额低于本次预扣额，请充值</td></tr>
+    <tr><td><code>asset_not_found</code> / <code>素材 asset://… 不存在或不属于当前账号</code></td><td>素材 ID 写错、已删除，或是别的账号登记的；用 <code>ListAssets</code> 查自己的素材</td></tr>
+    <tr><td>HTTP 413 <code>RequestEntityTooLarge</code></td><td>请求体超过 64MB（与火山官方上限相同）：大文件请用公网地址或素材库</td></tr>
+    <tr><td>HTTP 429</td><td>请求过于频繁，稍等几秒重试；批量提交请控制并发</td></tr>
+  </table></div>
+</section>
+
+<section id="code">
+  <h2>12. 代码示例</h2>
+  <h3>Python</h3>
+<pre><code>import time, requests
+
+BASE = "https://api.xibuchantou.com"
+HEAD = {"Authorization": "Bearer sk-你的令牌", "Content-Type": "application/json"}
+
+task = requests.post(BASE + "/v1/video/generations", headers=HEAD, json={
+    "model": "doubao-seedance-2-0-260128",
+    "prompt": "清晨的城市天际线，航拍缓慢推进",
+    "metadata": {"resolution": "720p", "ratio": "16:9", "duration": 5, "generate_audio": False},
+}, timeout=60).json()
+task_id = task["task_id"]
+
+while True:
+    d = requests.get(BASE + "/v1/video/generations/" + task_id, headers=HEAD, timeout=60).json()["data"]
+    if d["status"] == "SUCCESS":
+        print("成片：", d["result_url"]); break
+    if d["status"] == "FAILURE":
+        print("失败：", d["fail_reason"]); break
+    time.sleep(15)</code></pre>
+  <h3>JavaScript (Node 18+)</h3>
+<pre><code>const BASE = "https://api.xibuchantou.com";
+const HEAD = { Authorization: "Bearer sk-你的令牌", "Content-Type": "application/json" };
+
+const task = await (await fetch(BASE + "/v1/video/generations", {
+  method: "POST", headers: HEAD,
+  body: JSON.stringify({
+    model: "doubao-seedance-2-5-260628",
+    prompt: "雨夜街头，霓虹灯倒影",
+    metadata: { resolution: "1080p", ratio: "16:9", duration: 5, generate_audio: true },
+  }),
+})).json();
+
+for (;;) {
+  const { data } = await (await fetch(BASE + "/v1/video/generations/" + task.task_id, { headers: HEAD })).json();
+  if (data.status === "SUCCESS") { console.log(data.result_url); break; }
+  if (data.status === "FAILURE") { console.log(data.fail_reason); break; }
+  await new Promise((r) => setTimeout(r, 15000));
+}</code></pre>
+</section>
+<footer>西枢词元 · Seedance 视频生成接口文档 · 更新于 2026-12-22</footer>
+</main>
+</div>
+</body>
+</html>

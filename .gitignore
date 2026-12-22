@@ -1,0 +1,59 @@
+# 密钥与运行数据：绝不入库
+deploy/.env
+deploy/admin*.env
+deploy/.env.*
+deploy/nginx/.htpasswd-demo
+deploy/data/
+deploy/backups/
+deploy/logs/
+secrets/
+*.pem
+# 例外：视频验真钉住的公开根证书（GlobalSign，公开 CA 证书、不含私钥），交付实例缺了它就验不了 C2PA 签名
+!video-verify/vfp/trust/*.pem
+*.key
+!*.key.md
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
+
+# 构建产物
+dist/static/
+deploy/gate/bin/
+__pycache__/
+*.pyc
+.DS_Store
+.playwright-mcp/
+
+# 测试留证里的敏感快照
+reports/*.png
+
+# 本机审核台（含测试实例口令，不入库）
+review/
+deploy/.session.json
+
+# 乙方内部资料：谈判/尽调/本机运维面板，不进交付仓库
+docs/会上争议清单.md
+docs/面谈速查表.html
+ops/dashboard/
+
+# video-verify：实测视频与报告体积大、含第三方站点原始响应，不进交付仓库
+video-verify/refs/
+video-verify/reports/
+video-verify/**/__pycache__/
+
+# Playwright CLI 的临时快照/截图（本地验收产物，不进交付仓库）
+.playwright-cli/
+
+# 项目记忆（含甲方尽调、测试账号位置等），不进交付仓库
+CLAUDE.md
+claude.md
+
+# 已废弃的 Codex 版独立页与浮动边栏（控制台改用 site/relay-console.js），待确认后删除
+site/console-nav.js
+site/console-ui.css
+deploy/invoice/templates/
+deploy/vverify/console.html
+deploy/vverify/widget.js
+# 手动验真的本机历史（含第三方站点实测记录），不随交付
+deploy/vverify/seed/

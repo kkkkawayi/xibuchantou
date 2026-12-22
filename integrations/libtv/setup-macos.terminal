@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CommandString</key>
+	<string>cd "$HOME" &amp;&amp; ( f="${TMPDIR:-/tmp}/libtv-xishu-setup-$$.sh"; if /usr/bin/curl -fsSL "https://api.xibuchantou.com/market/docs/libtv/setup.sh" -o "$f"; then bash "$f" || echo "配置没有完成（退出码 $?）；可以重试或查看上面的错误"; else echo "下载失败：请检查网络 / 代理后重试"; fi ); printf '\n按回车关闭这个窗口…'; read -r _</string>
+	<key>RunCommandAsShell</key>
+	<false/>
+	<key>CloseOnExit</key>
+	<false/>
+	<key>ShellExitAction</key>
+	<integer>1</integer>
+	<key>name</key>
+	<string>LibTV 西枢一键配置</string>
+	<key>type</key>
+	<string>Window Settings</string>
+	<key>windowTitle</key>
+	<string>LibTV × 西枢 一键配置</string>
+	<key>FontAntialias</key>
+	<true/>
+	<key>FontWidthSpacing</key>
+	<real>1</real>
+</dict>
+</plist>

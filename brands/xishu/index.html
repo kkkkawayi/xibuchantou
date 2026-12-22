@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>西枢词元 · 企业的模型出口</title>
+<meta name="description" content="统一接入通义千问与 DeepSeek。按部门计量，按项目开票，正文不留存。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../site/shared/base.css">
+<link rel="stylesheet" href="theme.css">
+<script src="../../site/brand.js" defer></script>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="mark" href="#top" aria-label="西枢词元 首页">
+      <svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="24" height="24" rx="2.5" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M13 1v24" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M18.5 8.5h2M18.5 13h2M18.5 17.5h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <span data-brand-name>西枢词元</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#models">模型目录</a>
+      <a href="#billing">计量</a>
+      <a href="#access">接入</a>
+      <a href="#price">价格</a>
+      <a href="#compliance">合规</a>
+      <a class="nav-cta" href="#access" data-console-link>控制台</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <h1>企业的<br>模型出口</h1>
+        <p class="lede" data-brand-tagline>通义千问与 DeepSeek 收敛成一个地址。按部门计量，按项目开票，对话正文不留存。</p>
+        <div class="actions">
+          <a class="btn" href="#access">申请接入</a>
+          <a class="btn-quiet" href="#models">查看模型目录</a>
+        </div>
+      </div>
+
+      <figure class="gate" aria-label="多个上游模型经过统一网关，输出为单一接入地址">
+        <svg viewBox="0 0 520 520" fill="none" aria-hidden="true">
+          <g class="gate-lines">
+            <path d="M0 40 520 460"/><path d="M0 110 520 390"/><path d="M0 180 520 320"/>
+            <path d="M0 250H520"/>
+            <path d="M0 320 520 180"/><path d="M0 390 520 110"/><path d="M0 460 520 40"/>
+          </g>
+          <rect class="gate-slot" x="255" y="16" width="10" height="488" rx="1"/>
+          <g class="gate-ticks">
+            <path d="M236 40h48M236 110h48M236 180h48M236 250h48M236 320h48M236 390h48M236 460h48"/>
+          </g>
+        </svg>
+      </figure>
+    </div>
+
+    <div class="wrap">
+      <dl class="spec">
+        <div><dt>接入模型</dt><dd>12 个</dd></div>
+        <div><dt>可用区</dt><dd>华北 · 华东</dd></div>
+        <div><dt>近一年可用性</dt><dd>99.95%</dd></div>
+        <div><dt>正文留存</dt><dd>0 字节</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section section--plain" id="highlights">
+    <div class="wrap">
+      <div id="carousel" class="carousel" aria-label="平台亮点"></div>
+    </div>
+  </section>
+
+  <section class="section section--plain">
+    <div class="wrap">
+      <h2>三件事，做到位</h2>
+      <div class="cols">
+        <div class="col">
+          <h3>统一接入</h3>
+          <p>通义千问与 DeepSeek 收敛成一个地址、一套鉴权、一份文档。换模型改一个字段。</p>
+        </div>
+        <div class="col">
+          <h3>计量到部门</h3>
+          <p>Key 绑定部门与项目，调用按 token 记账。同一账户多把 Key 共用一个余额上限。</p>
+        </div>
+        <div class="col">
+          <h3>正文不留存</h3>
+          <p>提示词与回复不落库、不写日志。可复跑的金丝雀脚本，自己核一遍。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="models">
+    <div class="wrap">
+      <h2>模型目录</h2>
+      <p class="body">向上游直连阿里云百炼与 DeepSeek 官方，向下提供与 OpenAI 一致的接口。切换模型只改一个字段，不必改代码。</p>
+
+      <table class="catalog">
+        <caption class="sr-only">可选模型与参考价格</caption>
+        <thead>
+          <tr><th scope="col">模型</th><th scope="col">上下文</th><th scope="col" class="num">输入</th><th scope="col" class="num">输出</th><th scope="col">适用</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">qwen-max</th><td>131k</td><td class="num">2.4</td><td class="num">9.6</td><td>复杂推理、长文档</td></tr>
+          <tr><th scope="row">qwen-plus</th><td>131k</td><td class="num">0.8</td><td class="num">2.0</td><td>通用生产负载</td></tr>
+          <tr><th scope="row">qwen-flash</th><td>131k</td><td class="num">0.15</td><td class="num">0.6</td><td>高并发、低时延</td></tr>
+          <tr><th scope="row">deepseek-chat</th><td>128k</td><td class="num">2.0</td><td class="num">8.0</td><td>通用对话、写作</td></tr>
+          <tr><th scope="row">deepseek-reasoner</th><td>128k</td><td class="num">4.0</td><td class="num">16.0</td><td>数学、代码、多步推理</td></tr>
+        </tbody>
+      </table>
+      <p class="note">单位：元 / 百万 token。上表为界面演示价，签约价格以正式价目表为准。</p>
+    </div>
+  </section>
+
+  <section class="section" id="billing">
+    <div class="wrap split">
+      <div>
+        <h2>计量落到部门</h2>
+        <p class="body">每把 Key 绑定一个部门与一个项目。调用按 token 记账，预扣与结算在同一次请求内完成，月底出账。</p>
+        <p class="body">余额按账户共享。同一账户建多把 Key 也只算一个上限，并发透支在这里被挡住。</p>
+      </div>
+      <figure class="flow" aria-label="部门、项目、Key 与账单的对应关系">
+        <div class="flow-row"><span class="flow-k">部门</span><span class="flow-v">战略研究院</span></div>
+        <div class="flow-row"><span class="flow-k">项目</span><span class="flow-v">P-2026-0417</span></div>
+        <div class="flow-row"><span class="flow-k">Key</span><span class="flow-v">sk-yun-****-7f2c</span></div>
+        <div class="flow-row flow-row--end"><span class="flow-k">账单</span><span class="flow-v">按月合并 · 可开专票</span></div>
+      </figure>
+    </div>
+  </section>
+
+</main>
+
+<section class="band" id="access">
+  <div class="wrap band-grid">
+    <div>
+      <h2>接入</h2>
+      <p class="body">接口与 OpenAI 兼容。已有 SDK 只需替换 base_url 与密钥，其余代码不动。</p>
+      <ul class="endpoints">
+        <li><code>/v1/chat/completions</code><span>对话，支持流式</span></li>
+        <li><code>/v1/embeddings</code><span>向量化</span></li>
+        <li><code>/v1/models</code><span>模型清单</span></li>
+      </ul>
+    </div>
+    <pre class="code"><code>curl https://api.example-guoqi.cn/v1/chat/completions \
+  -H "Authorization: Bearer $YUN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-reasoner",
+    "messages": [{
+      "role": "user",
+      "content": "把这份招标文件里的时间节点列出来"
+    }]
+  }'</code></pre>
+  </div>
+</section>
+
+<main>
+  <section class="section" id="price">
+    <div class="wrap">
+      <h2>价格</h2>
+      <p class="body">三档结算方式，按实际用量计费，不用不收费。</p>
+      <table class="tiers">
+        <thead>
+          <tr><th scope="col">方式</th><th scope="col">结算</th><th scope="col">发票</th><th scope="col">适合</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">标准</th>
+            <td>按量预充</td>
+            <td>按月汇总，开普票</td>
+            <td>试点项目、小规模验证</td>
+          </tr>
+          <tr>
+            <th scope="row">部门</th>
+            <td>月结后付</td>
+            <td>按部门拆分，开增值税专票</td>
+            <td>多个部门共用一个出口</td>
+          </tr>
+          <tr>
+            <th scope="row">专属</th>
+            <td>年度合同</td>
+            <td>项目合同 + 分期开票</td>
+            <td>独占算力、专线接入</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="compliance">
+    <div class="wrap">
+      <h2>合规与安全</h2>
+      <ul class="checklist">
+        <li><b>上游合法</b>只用境内已备案模型（阿里云百炼、DeepSeek 官方），不经账号池、不转售境外接口。</li>
+        <li><b>不存正文</b>提示词与回复不落库、不写日志；只记录 token 数与账务字段。</li>
+        <li><b>可被验证</b>提供金丝雀验证脚本，客户可自行复跑，核对正文零留存。</li>
+        <li><b>审计留痕</b>管理动作写哈希链审计表，防篡改，不含任何对话内容。</li>
+        <li><b>备案齐备</b>ICP 备案、公安联网备案、生成式 AI 服务登记、等保二级。</li>
+        <li><b>按法留存</b>访问日志（IP、时间、状态码）依法留存六个月，受监管要求约束，不含正文。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <div class="foot-brand">
+      <span data-brand-name>西枢词元</span>
+      <p data-brand-footer>西枢词元 · 技术支持请联系客服</p>
+      <p class="wx" data-wechat></p>
+    </div>
+    <div class="foot-meta">
+      <p data-brand-icp></p>
+      <p class="attrib">
+        <a href="https://github.com/QuantumNous/new-api" rel="noopener">Frontend design and development by New API contributors.</a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,516 @@
+# 本文件由 tools/gen_nginx_conf.py 生成，别直接改 conf.d/relay.conf。
+# local / prod 模式 nginx 在 compose 的 bridge 网络里，上游走容器名；
+# host 模式（nginx 用 host 网络）上游走宿主回环端口，这些端口在 compose 里只绑 127.0.0.1。
+# Linux 上 bridge + 端口发布由 iptables DNAT 转发，源地址保留，按 IP 限流有效；
+# 只有 Docker Desktop（macOS）会把源地址 NAT 成网关地址。
+
+{{ACME_SERVER}}
+# ---------- 营销站 ----------
+server {
+    listen {{MKT_LISTEN}};
+    server_name {{MKT_HOST}};
+    root /srv;
+{{MKT_TLS}}
+
+    # 安全响应头放在独立文件里：nginx 的 add_header 不会从 server 继承到「自己也写了 add_header」的 location，
+    # 所以凡是 location 里有 add_header 的，都要再 include 一次，否则那个路径的安全头会整组丢失。
+    include /etc/nginx/conf.d/security-headers.inc;
+
+    limit_conn perip 40;
+
+{{BRAND_ROOT}}
+
+    # 客户真实 logo 的演示变体：必须 Basic Auth + 禁索引，不能裸奔在公网
+    location /brands/demo-client/ {
+        auth_basic "demo only";
+        auth_basic_user_file /etc/nginx/.htpasswd-demo;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+        try_files $uri $uri/ =404;
+    }
+
+    # 品牌覆盖：后台「品牌设置」改过的字段写在 deploy/data/brand/<slug>.json，
+    # 有就用覆盖版，没有就回落仓库里的静态文件。前端 brand.js 直接 fetch 这个地址。
+    location ~ ^/brands/(?<bslug>[^/]+)/brand\.json$ {
+        root /srv/override;
+        try_files /$bslug.json @brand_override;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-store";
+    }
+    location @brand_override {
+        root /srv;
+        try_files /brands/$bslug/brand.json =404;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-store";
+    }
+
+    location / {
+        try_files $uri $uri/ =404;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=300";
+    }
+
+    # 模型广场：页面脚本样式改了要立刻生效（不走下面的 7 天长缓存）
+    location ^~ /site/market/ {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    # 模型目录（ops/sync_upstream.py 每次同步时生成）
+    location = /catalog.json {
+        alias /srv/dist/catalog.json;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    # 对外价格接口（ops/price_interface.py 生成）：原价 / 折扣 / 折扣后价格
+    location = /pricing.json {
+        alias /srv/dist/pricing.json;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    # 排行榜 / 成功率：monitor 聚合的公开统计，只转发 /public/ 前缀（/health、/test-alert 不外露）
+    location ^~ /public/ {
+        limit_req zone=console burst=20 nodelay;
+        proxy_pass {{MONITOR}};
+    }
+    # 系统公告（控制台后台设置的那条），首页铃铛用
+    location = /api/notice {
+        limit_req zone=console burst=20 nodelay;
+        proxy_pass {{NEWAPI}};
+    }
+
+    # 控制台首屏入口脚本清单（vendor_frontend.py 生成）。营销页空闲时据此预取，同站缓存，点「控制台」秒开
+    location = /console-entry.json {
+        alias /srv/dist/static/entry.json;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+
+    location ~* \.(css|js|svg|png|jpg|webp|woff2)$ {
+        expires 7d;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=604800, immutable";
+    }
+}
+
+# ---------- 控制台与 API ----------
+# ---------- 控制台与 API ----------
+server {
+    listen {{CON_LISTEN}};
+    server_name {{CON_HOST}};
+{{CON_TLS}}
+    # 首屏标题按品牌下发（gen_nginx_conf.py 从 deploy/.env 的 SITE_NAME 与品牌包 tagline 取值）
+    set $site_title "{{SITE_TITLE}}";
+    set $site_desc "{{SITE_DESC}}";
+
+    # 安全响应头放在独立文件里：nginx 的 add_header 不会从 server 继承到「自己也写了 add_header」的 location，
+    # 所以凡是 location 里有 add_header 的，都要再 include 一次，否则那个路径的安全头会整组丢失。
+    include /etc/nginx/conf.d/security-headers.inc;
+
+    limit_conn perip 200;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection        "";
+    # 关掉压缩，sub_filter 才有东西可改
+    proxy_set_header Accept-Encoding   "";
+    # 请求 ID：nginx 生成一个传给后端（闸门 / monitor 报错时写进 request_id 与 ResponseMetadata.RequestId），
+    # 响应头 X-Request-Id 回给客户；new-api 自己生成了请求 ID（与控制台使用日志一致）就用它的（$relay_rid，见 nginx.conf）。
+    # 访问日志 rid= 记的是同一个值，客户报 ID 就能查到那一次请求
+    proxy_set_header X-Request-Id      $request_id;
+    add_header X-Request-Id $relay_rid always;
+
+    # 抹掉上游指纹（new-api 的请求 ID 头换成上面中性的 X-Request-Id）
+    proxy_hide_header X-New-Api-Version;
+    proxy_hide_header X-Oneapi-Request-Id;
+    proxy_hide_header X-Newapi-Version;
+    proxy_hide_header X-Powered-By;
+    proxy_hide_header Server;
+
+    # LibTV 一键配置短链（对外分享用）：/libtv → 配置页
+    location = /libtv {
+        return 302 /market/docs/libtv-setup.html;
+    }
+
+    # 模型广场入口统一到白标页：new-api 原生 /pricing（348 个模型、含线路别名）与 /market/（101 个模型）不是一套页面，
+    # 顶栏「模型广场」链接固定指向 /pricing，这里 302 到白标模型广场，客户看到的列表与灵鲸一致。
+    location = /pricing {
+        return 302 /market/;
+    }
+
+    # 模型调用：先过按余额限并发的闸门
+    location /v1/ {
+        limit_req zone=relay burst=60 nodelay;
+        proxy_pass {{GATE}};
+        proxy_buffering off;
+        proxy_read_timeout 30m;
+        proxy_send_timeout 30m;
+        client_max_body_size 64m;
+        error_page 413 = @too_large_v1;
+    }
+    # 请求体超限时回结构化 JSON（nginx 默认是一页 HTML，客户端解析不了、也没有请求 ID）
+    location @too_large_v1 {
+        default_type application/json;
+        return 413 '{"error":{"code":"RequestEntityTooLarge","type":"invalid_request_error","param":"","message":"请求体超过 64MB。大文件（参考图 / 视频 / 音频）请先放到公网地址或登记成素材（asset://），请求里只写地址","request_id":"$request_id"},"code":"RequestEntityTooLarge","message":"请求体超过 64MB","data":null}';
+    }
+    location @too_large_asset {
+        default_type application/json;
+        return 413 '{"ResponseMetadata":{"RequestId":"$request_id","Action":"Upload","Version":"2024-01-01","Service":"ark","Region":"cn-beijing","Error":{"Code":"FileTooLarge","Message":"文件超过 30MB：本站上传 / 转存接口单个文件最大 30MB。更大的文件（如 150MB 的视频）请放到你自己的公网地址（对象存储 / CDN，能直接下载、不用登录），然后直接调 CreateAsset 登记 URL"}}}';
+    }
+    location @too_large_asset_api {
+        default_type application/json;
+        return 413 '{"ResponseMetadata":{"RequestId":"$request_id","Version":"2024-01-01","Service":"ark","Region":"cn-beijing","Error":{"Code":"RequestEntityTooLarge","Message":"素材库接口请求体最大 1MB（只收 JSON）。文件请用 /v1/api/asset/upload 上传，或放到公网地址后在 CreateAsset 里写 URL"}}}';
+    }
+    location @too_large_v3 {
+        default_type application/json;
+        return 413 '{"error":{"code":"RequestEntityTooLarge","message":"请求体超过 64MB（火山官方上限）。参考图 / 视频 / 音频请用公网地址或素材库（asset://），大文件不要整段 base64 放进请求","param":"content","type":"BadRequest","request_id":"$request_id"}}';
+    }
+
+    location /v1beta/ {
+        limit_req zone=relay burst=60 nodelay;
+        proxy_pass {{GATE}};
+        proxy_buffering off;
+        proxy_read_timeout 30m;
+    }
+
+    location /pay/ {
+        limit_req zone=critical burst=8 nodelay;
+        # 不剥前缀：pay 服务自己按 /pay 挂路由
+        proxy_pass {{PAY}};
+    }
+
+    location /invoice/ {
+        limit_req zone=console burst=20 nodelay;
+        proxy_pass {{INVOICE}}/;
+    }
+
+    # 敏感接口单独收口
+    # 登录也先过 sms 服务：用注册时的邮箱登录，换成真实用户名再交给 new-api；sms 连不上就直接交给 new-api
+    location = /api/user/login {
+        limit_req zone=login burst=18 nodelay;
+        proxy_pass {{SMS}};
+        error_page 502 504 = @login_direct;
+    }
+    location @login_direct {
+        proxy_pass {{NEWAPI}};
+    }
+    # 注册先过 sms 服务：手机号短信 / 邮箱验证码二选一，用户名定为手机号或邮箱（SMS_REQUIRED=0 时原样透传）
+    location = /api/user/register {
+        limit_req zone=critical burst=3 nodelay;
+        proxy_pass {{SMS}};
+    }
+    location = /sms/send {
+        limit_req zone=mailcode burst=3 nodelay;
+        proxy_pass {{SMS}};
+    }
+    location = /sms/config {
+        limit_req zone=console burst=20 nodelay;
+        proxy_pass {{SMS}};
+    }
+    location = /api/verification {
+        limit_req zone=mailcode burst=6 nodelay;
+        proxy_pass {{NEWAPI}};
+    }
+    location = /api/reset_password {
+        limit_req zone=mailcode burst=6 nodelay;
+        proxy_pass {{NEWAPI}};
+    }
+    location = /api/user/topup {
+        limit_req zone=critical burst=5 nodelay;
+        proxy_pass {{NEWAPI}};
+    }
+
+    # 未修复的匿名 IDOR（CVE-2026-9306）：直接掐死
+    location /mj/image/ {
+        return 404;
+    }
+
+    # 品牌化后的前端产物优先本地，没抓到的回落上游。
+    # 本地化产物沿用上游的文件名（哈希不变、内容变了），所以不能给长缓存：重新本地化后浏览器会一直用旧文件，
+    # 2026-10-25 就因此出现过「服务端已修好、看过白屏版的浏览器仍白屏」。改成协商缓存（ETag，没变回 304）。
+    # 首页 HTML 里的入口脚本改走 /static/b/（见下方 sub_filter）：换了 URL，旧的坏缓存永远不会再被用到。
+    location ^~ /static/b/ {
+        rewrite ^/static/b/(.*)$ /static/$1 break;
+        root /srv/dist;
+        # vendor_frontend.py 预先压好的 .gz（pigz -11），比现压小、也不占 CPU
+        gzip_static on;
+        try_files $uri @upstream_static;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    location /static/ {
+        root /srv/dist;
+        gzip_static on;
+        try_files $uri @upstream_static;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    location @upstream_static {
+        proxy_pass {{NEWAPI}};
+    }
+    # 字体给首页 iframe 用（沙箱 iframe 是 null 源，跨源字体要 CORS）
+    location ^~ /static/font/ {
+        proxy_pass {{NEWAPI}};
+        # new-api 自己也回 ACAO（还带 credentials），叠加后浏览器报「多个值」拒收字体；以这里为准
+        proxy_hide_header Access-Control-Allow-Origin;
+        proxy_hide_header Access-Control-Allow-Credentials;
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    # 原生排行榜：经 monitor 过滤掉测试模型、把「模型/线路」并回模型名（不暴露供应线路编号）
+    location = /api/rankings {
+        limit_req zone=console burst=20 nodelay;
+        proxy_pass {{MONITOR}}/public/native-rankings$is_args$args;
+    }
+
+    # ---------- 首页「模型广场」：控制台「首页内容 / 关于」填 /market/ 地址，new-api 以沙箱 iframe 嵌入 ----------
+    # 沙箱 iframe 没有同源权限（null 源），这几个公开地址要放 CORS；不带 Cookie（credentials: omit）。
+    # 厂商图标 / 特性配图 / 横幅底图：静态、很少变，缓存一天（首屏图标不再晚出）
+    location ^~ /market/icons/ {
+        alias /srv/site/market/icons/;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=86400";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    location ^~ /market/features/ {
+        alias /srv/site/market/features/;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=86400";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    location ^~ /market/hero/ {
+        alias /srv/site/market/hero/;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=86400";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    # 模型接口文档（静态说明页 + PDF）：首页是沙箱 iframe（null 源），文档抽屉再嵌一层，SAMEORIGIN 会被浏览器拦，所以这里不发 X-Frame-Options
+    location ^~ /market/docs/ {
+        alias /srv/site/market/docs/;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header Cache-Control "no-cache";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    location ^~ /market/ {
+        alias /srv/site/market/;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+{{MARKET_BRAND}}
+    location = /catalog.json {
+        alias /srv/dist/catalog.json;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    # 对外价格接口（ops/price_interface.py 生成）：原价 / 折扣 / 折扣后价格
+    location = /pricing.json {
+        alias /srv/dist/pricing.json;
+        default_type application/json;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    # 排行 / 成功率（monitor 聚合的公开统计，只转发 /public/ 前缀）
+    location ^~ /public/ {
+        limit_req zone=console burst=20 nodelay;
+        proxy_pass {{MONITOR}};
+        add_header Access-Control-Allow-Origin "*" always;
+    }
+    # 素材库（火山方舟 Asset API 写法，?Action=…&Version=2024-01-01）：monitor 用客户令牌鉴权、按账号隔离后透传上游素材库
+    # 使用日志列表：monitor 转给 new-api 后在视频任务记录里补「任务 ID / 官方任务 ID」（对账用），失败时原样返回
+    location = /api/log/self {
+        limit_req zone=console burst=20 nodelay;
+        proxy_read_timeout 60s;
+        proxy_pass {{MONITOR}}/public/logx/self$is_args$args;
+    }
+    location = /api/log {
+        limit_req zone=console burst=20 nodelay;
+        proxy_read_timeout 60s;
+        proxy_pass {{MONITOR}}/public/logx/all$is_args$args;
+    }
+    location = /api/log/ {
+        limit_req zone=console burst=20 nodelay;
+        proxy_read_timeout 60s;
+        proxy_pass {{MONITOR}}/public/logx/all$is_args$args;
+    }
+    # 代理价（2026-11-20）：价格页、模型列表经 monitor 去掉「模型名~agent」条目；代理登录时价格页显示代理价（见 monitor/agentprice.py）
+    location = /api/pricing {
+        limit_req zone=console burst=20 nodelay;
+        proxy_read_timeout 60s;
+        proxy_pass {{MONITOR}}/public/pricingx$is_args$args;
+    }
+    location = /api/user/models {
+        limit_req zone=console burst=20 nodelay;
+        proxy_read_timeout 60s;
+        proxy_pass {{MONITOR}}/public/usermodelsx$is_args$args;
+    }
+    # 令牌增改查：代理开了「模型限制」时自动补代理价名（否则闸门换名后宿主回 403），读的时候再去掉（见 monitor/agentprice.py）
+    location = /api/token/ {
+        limit_req zone=console burst=20 nodelay;
+        proxy_read_timeout 60s;
+        proxy_pass {{MONITOR}}/public/tokenx$is_args$args;
+    }
+    location ~ "^/api/token/([0-9]{1,12})$" {
+        limit_req zone=console burst=20 nodelay;
+        proxy_read_timeout 60s;
+        proxy_pass {{MONITOR}}/public/tokenx/$1$is_args$args;
+    }
+    # 内置豆包插件的原生路由（/doubao/api/v3/…）只认火山官方 model-id；运营商线路 2026-11-20 起用官方名，
+    # 这条路不经闸门（余额并发、素材归属、样片归属、参数校验都会被绕过），一律不开放。火山原生写法走 /api/v3/…（monitor → 闸门）
+    location ^~ /doubao/ {
+        return 404;
+    }
+    # 素材库根路径写法（火山 OpenAPI 原样：POST /?Action=…&Version=2024-01-01）：根路径的 POST 带 Action 参数时按素材库处理，
+    # 其余（打开控制台首页）照旧。2026-11-19 前这种请求会拿到控制台 HTML + 200
+    set $asset_root "";
+    if ($request_method = POST) { set $asset_root "P"; }
+    if ($arg_action != "") { set $asset_root "${asset_root}A"; }
+    if ($uri = "/") { set $asset_root "${asset_root}R"; }
+    if ($asset_root = "PAR") { rewrite ^ /v1/api/asset last; }
+    location = /v1/api/asset {
+        limit_req zone=relay burst=30 nodelay;
+        client_max_body_size 1m;
+        error_page 413 = @too_large_asset_api;
+        proxy_read_timeout 90s;
+        proxy_pass {{MONITOR}}/public/asset$is_args$args;
+    }
+    # 火山原生写法的视频任务：monitor 翻译成 /v1/video/generations 再经闸门提交，计费与普通视频请求相同。
+    # 请求体上限按火山官方 64MB（2026-11-25 起；base64 素材在 monitor 里换成本站临时地址，运营商网关只收约 1MB）
+    location = /api/v3/contents/generations/tasks {
+        limit_req zone=relay burst=30 nodelay;
+        client_max_body_size 64m;
+        error_page 413 = @too_large_v3;
+        proxy_read_timeout 180s;
+        proxy_pass {{MONITOR}}/public/vtask$is_args$args;
+    }
+    location ^~ /api/v3/contents/generations/tasks/ {
+        limit_req zone=relay burst=60 nodelay;
+        proxy_pass {{MONITOR}}/public/vtask/;
+    }
+    # 带 /ark 前缀的写法（Base URL 填成 https://本站/ark/api/v3 的客户端，2026-11-25 客户实测过）：去掉前缀按 /api/v3 处理。
+    # 之前这类请求落到控制台前端，回 HTML + 200
+    location ^~ /ark/api/v3/ {
+        rewrite ^/ark(/api/v3/.*)$ $1 last;
+    }
+    # 素材文件上传：请求体是文件本身（或 multipart 的 file 字段），换一个 72 小时有效的公网地址，可选顺手登记成素材
+    location = /v1/api/asset/upload {
+        limit_req zone=relay burst=10 nodelay;
+        client_max_body_size 31m;
+        error_page 413 = @too_large_asset;
+        proxy_read_timeout 120s;
+        proxy_pass {{MONITOR}}/public/asset/upload$is_args$args;
+    }
+    # 上传文件的公网下载地址（火山拉取素材用）；monitor 校验有效期，文件只按嗅探出的图片 / 视频 / 音频类型返回
+    location ^~ /files/ {
+        limit_req zone=relay burst=60 nodelay;
+        limit_except GET HEAD { deny all; }
+        proxy_pass {{MONITOR}}/public/files/;
+    }
+
+    # 模型真伪验证的接口（剥前缀转 vverify；统计与上传核验在服务端要求控制台登录）。营销站不再暴露。
+    # 自动验货的内部接口只给容器网络里的 monitor 用，公网一律当不存在
+    location ^~ /vverify/api/auto { return 404; }
+    location ^~ /vverify/ {
+        limit_req zone=console burst=20 nodelay;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        client_max_body_size 160m;
+        proxy_request_buffering off;
+        proxy_read_timeout 120s;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_pass {{VVERIFY}}/;
+    }
+
+    location = /skin.js {
+        alias /srv/site/skin.js;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+
+    # 控制台扩展页（模型真伪验证、开发票）：在 new-api 自己的布局里渲染，入口在侧栏「常规」
+    location = /relay-console.js {
+        alias /srv/site/relay-console.js;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    location = /relay-docs.js {
+        alias /srv/site/relay-docs.js;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    # 扩展：顶栏「算力 / 模型排行榜」与扩展控制台页（relay-pages.js 首次打开扩展页时才下载）
+    location = /relay-ext.js {
+        alias /srv/site/relay-ext.js;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    location = /relay-pages.js {
+        alias /srv/site/relay-pages.js;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+    # 算力页直达地址：控制台首页 + #compute（relay-ext.js 在顶栏下方铺 /market/compute.html）
+    location = /compute { return 302 /#compute; }
+    # 邀请短链：/r/<邀请码> → 注册页（与 tokease 的 /r/:aff 一致）
+    location ~ "^/r/([A-Za-z0-9]{1,32})$" { return 302 /sign-up?aff=$1; }
+    location = /sms-signup.js {
+        alias /srv/site/sms-signup.js;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+    }
+
+    location / {
+        limit_req zone=console burst=40 nodelay;
+        proxy_pass {{NEWAPI}};
+
+        # 首屏标题在 JS 接管前是模板自带的，先按品牌改掉；并注入皮肤脚本
+        sub_filter_once off;
+        sub_filter 'src="/static/js/' 'src="/static/b/js/';
+        sub_filter 'href="/static/css/' 'href="/static/b/css/';
+        sub_filter '<title>New API</title>' '<title>$site_title</title>';
+        sub_filter '<meta name="title" content="New API" />' '<meta name="title" content="$site_title" />';
+        sub_filter 'Unified AI API gateway and admin dashboard.' '$site_desc';
+        sub_filter 'newapi:theme:v1:' 'relay:theme:v1:';
+        sub_filter '<!--Umami QuantumNous-->' '<!-- -->';
+        sub_filter '<!--Google Analytics QuantumNous-->' '<!-- -->';
+        sub_filter '</head>' '<script src="/relay-console.js"></script><script src="/relay-ext.js"></script><script src="/skin.js" defer></script><script src="/sms-signup.js" defer></script></head>';
+    }
+}
+
+# ---------- 员工运营台（财务 / 客服）----------
+# 独立端口独立站点：运营台用绝对路径路由，挂在子路径下会串。
+server {
+    listen {{STAFF_LISTEN}};
+    server_name {{STAFF_HOST}};
+{{STAFF_TLS}}    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+
+    limit_req zone=critical burst=5 nodelay;
+    limit_conn perip 20;
+
+    proxy_http_version 1.1;
+    proxy_set_header Host              $host;
+    # 运营台按 IP 锁定依赖这个头，不传就全退化成一个桶
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Connection        "";
+
+    location / {
+        proxy_pass {{STAFF}};
+        proxy_read_timeout 60s;
+    }
+}

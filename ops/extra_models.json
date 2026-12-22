@@ -1,0 +1,225 @@
+{
+ "_comment": "手工接入、不在上游定价清单里的模型（运营商线路 yys = 中国电信江苏「智云TokenHub」，上游没有定价接口）。sync_upstream.py 每次运行会把这里的模型并入首页 catalog.json、代理价目录与闸门 estimates.json，并按 per_m_tiers 写分档计费表达式；渠道（含代理孪生渠道）用 ops/yys_channels.py 按 channel 字段建。route.per_m_tiers = 不带参考视频的分档价，per_m_tiers_video = 带参考视频那套，单位元/百万 token；agent_per_m_tiers* 是代理价（用户分组 agent）；official_* 是火山方舟官方价目原值（首页划线价）。2026-12-16 最新价格规则（用户定）：灵鲸线路不再封顶（普通底价 +3 点、代理 +1 点）；电信（yys）按当前启用渠道结算组动态同步——成本 = 官方价 × 组结算折扣（t 组 ndyjy4 6.2 折=0.62；p 组 s1-nd 6 折=0.60；4K 只有 t 组 6.2 折支持，固定 0.62）。常规：非 4K 普通 = 成本 + 官方价×5%、代理 = 成本 + 官方价×1%（t 组即 6.7 / 6.3 折；p 组即 6.5 / 6.1 折）；所有分辨率（含 4K、含视频输入）统一加点：普通 +5 点、代理 +1 点（不再有 4K 特殊加点）。2.5 的 4K 官方价 = 31/19 元/M（火山方舟模型价格页，2026-12-16 核对；此前按 1080p 比例误推 39.25/23.74，导致对客户显示成 8 折）。2026-12-16 临时承诺价（telecom_promo，ops/price_guard.json）：已向客户承诺按 6 折进货价定价——所有分辨率普通 6.5 折 / 代理 6.1 折；当天上游仍按 6.2 折结算，代理 6.1 折倒挂 1 个点，允许临时低于成本，截止 2026-12-17 18:00（北京时间）；到期后若电信未切回 6 折，自动恢复 t 组标准价（所有分辨率 普通 6.7 / 代理 6.3）。价格由 sync_upstream.py + price_guard.py 每次同步按启用渠道 model_mapping 自动重算并写入 new-api / catalog / estimates；改了官方价或规则要重跑 hourly_sync.sh。",
+ "models": [
+  {
+   "name": "doubao-seedance-2-0-260128",
+   "upstream": "doubao-seedance-2-0-ndyjy4",
+   "kind": "volc-seedance-video",
+   "category": "video",
+   "tags": [
+    "视频"
+   ],
+   "vendor": "字节跳动",
+   "vendor_en": "ByteDance",
+   "desc": "Seedance 2.0 文生视频 / 图生视频，火山方舟官方线路，按视频 token 计费",
+   "desc_en": "Seedance 2.0 text/image-to-video via Volcano Ark, billed per video token",
+   "endpoint": [
+    "POST",
+    "/v1/video/generations"
+   ],
+   "resolutions": [
+    "480p",
+    "720p",
+    "1080p",
+    "2160p"
+   ],
+   "route": {
+    "slug": "yys",
+    "supplier": "聚合平台",
+    "latency_ms": 0,
+    "auto": true,
+    "timed": false,
+    "unit": "M tokens",
+    "price_per_m": 29.9,
+    "per_m_tiers": {
+     "480p": 29.9,
+     "720p": 29.9,
+     "1080p": 33.15,
+     "4k": 16.9
+    },
+    "official_per_m": 46.0,
+    "official_per_m_tiers": {
+     "480p": 46.0,
+     "720p": 46.0,
+     "1080p": 51.0,
+     "4k": 26.0
+    },
+    "per_m_tiers_video": {
+     "480p": 18.2,
+     "720p": 18.2,
+     "1080p": 20.15,
+     "4k": 10.4
+    },
+    "official_per_m_tiers_video": {
+     "480p": 28.0,
+     "720p": 28.0,
+     "1080p": 31.0,
+     "4k": 16.0
+    },
+    "agent_per_m_tiers": {
+     "480p": 28.06,
+     "720p": 28.06,
+     "1080p": 31.11,
+     "4k": 15.86
+    },
+    "agent_per_m_tiers_video": {
+     "480p": 17.08,
+     "720p": 17.08,
+     "1080p": 18.91,
+     "4k": 9.76
+    }
+   },
+   "est": 3.610035,
+   "aliases": [
+    "doubao-seedance-2-0-260128/yys"
+   ],
+   "legacy": [
+    "doubao-seedance-2-0-s1-nd",
+    "doubao-seedance-2-0-s1-nd/yys",
+    "doubao-seedance-2-0-s1-nd/dx"
+   ],
+   "docs_url": "/market/docs/seedance-yys.html",
+   "gate": {
+    "fill": true,
+    "default_duration": 5,
+    "note": "按 price_guard 动态定价：yys 渠道全接 t 组（ndyjy4）；成本按 6 折（门户 6.2 折 + 返点等价 6 折，p 组同价）→ 全部档位 普通 6.5 折 / 代理 6.1 折（含 4K、含视频输入）。",
+    "draft": false
+   },
+   "channel": {
+    "name": "运营商.yys2·Seedance 2.0",
+    "type": 45,
+    "base_url": "http://gate:8081",
+    "key_file": "/etc/relay/t4k.env",
+    "tag": "yys",
+    "priority": 10
+   }
+  },
+  {
+   "name": "doubao-seedance-2-5-260628",
+   "upstream": "doubao-seedance-2-5-ndyjy4",
+   "kind": "volc-seedance-video",
+   "category": "video",
+   "tags": [
+    "视频"
+   ],
+   "vendor": "字节跳动",
+   "vendor_en": "ByteDance",
+   "desc": "Seedance 2.5 文生视频 / 图生视频，支持样片模式（先出 480p 样片，满意后一键转 1080p 成片），火山方舟官方线路，按视频 token 计费",
+   "desc_en": "Seedance 2.5 text/image-to-video via Volcano Ark with draft mode (480p preview, then 1080p final), billed per video token",
+   "endpoint": [
+    "POST",
+    "/v1/video/generations"
+   ],
+   "resolutions": [
+    "480p",
+    "720p",
+    "1080p",
+    "2160p"
+   ],
+   "route": {
+    "slug": "yys",
+    "supplier": "聚合平台",
+    "latency_ms": 0,
+    "auto": true,
+    "timed": false,
+    "unit": "M tokens",
+    "price_per_m": 45.5,
+    "per_m_tiers": {
+     "480p": 45.5,
+     "720p": 45.5,
+     "1080p": 50.05,
+     "4k": 20.15
+    },
+    "official_per_m": 70.0,
+    "official_per_m_tiers": {
+     "480p": 70.0,
+     "720p": 70.0,
+     "1080p": 77.0,
+     "4k": 31.0
+    },
+    "per_m_tiers_video": {
+     "480p": 27.3,
+     "720p": 27.3,
+     "1080p": 29.9,
+     "4k": 12.35
+    },
+    "official_per_m_tiers_video": {
+     "480p": 42.0,
+     "720p": 42.0,
+     "1080p": 46.0,
+     "4k": 19.0
+    },
+    "agent_per_m_tiers": {
+     "480p": 42.7,
+     "720p": 42.7,
+     "1080p": 46.97,
+     "4k": 18.91
+    },
+    "agent_per_m_tiers_video": {
+     "480p": 25.62,
+     "720p": 25.62,
+     "1080p": 28.06,
+     "4k": 11.59
+    }
+   },
+   "est": 5.450445,
+   "aliases": [
+    "doubao-seedance-2-5-260628/yys"
+   ],
+   "legacy": [
+    "doubao-seedance-2-5-s1-nd",
+    "doubao-seedance-2-5-s1-nd/yys",
+    "doubao-seedance-2-5-s1-nd/dx"
+   ],
+   "docs_url": "/market/docs/seedance-yys.html",
+   "gate": {
+    "fill": true,
+    "default_duration": 0,
+    "note": "4k 走官转（t 组）已实测可出片；官方 4K 价 31/19 元/M（火山方舟价格页，2026-12-16 核对）。yys 渠道全接 t 组（ndyjy4）；成本按 6 折（6.2 折 + 返点等价 6 折）→ 全部档位 普通 6.5 / 代理 6.1 折（含 4K、含视频输入）。",
+    "draft": true
+   },
+   "channel": {
+    "name": "运营商.yys2·Seedance 2.5",
+    "type": 45,
+    "base_url": "http://gate:8081",
+    "key_file": "/etc/relay/t4k.env",
+    "tag": "yys",
+    "priority": 10
+   }
+  },
+  {
+   "name": "seed-tts-2.0",
+   "kind": "tts",
+   "category": "audio",
+   "tags": [
+    "音频",
+    "TTS"
+   ],
+   "vendor": "字节跳动",
+   "vendor_en": "ByteDance",
+   "vendor_icon": "Doubao.Color",
+   "desc": "火山 Seed-TTS 2.0 语音合成，支持中英文；按字符计费，请求 /v1/audio/speech。",
+   "desc_en": "Volcengine Seed-TTS 2.0 speech synthesis, billed per character.",
+   "endpoint": [
+    "POST",
+    "/v1/audio/speech"
+   ],
+   "resolutions": [],
+   "route": {
+    "slug": "tts",
+    "supplier": "官转",
+    "latency_ms": 0,
+    "auto": true,
+    "timed": false,
+    "unit": "万字符",
+    "price_per_char": 0.000309,
+    "official_per_char": 0.0003,
+    "price_per_wan": 3.09,
+    "official_per_wan": 3,
+    "agent_price_per_char": 0.000303,
+    "agent_price_per_wan": 3.03
+   },
+   "est": 0.3
+  }
+ ]
+}

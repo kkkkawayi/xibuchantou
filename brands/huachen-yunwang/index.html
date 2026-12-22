@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#FAFAF7">
+<title>华宸云网 · 企业的模型出口</title>
+<meta name="description" content="把通义千问与 DeepSeek 收敛为一个企业级 API 出口。按部门计量，按项目开票，对话正文不留存。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../site/shared/base.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="shell bar-in">
+    <a class="brand" href="#top" aria-label="华宸云网 首页">
+      <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
+        <path d="M2 9V2h7M19 2h7v7M26 19v7h-7M9 26H2v-7" stroke="currentColor" stroke-width="1.2"/>
+        <rect x="10.5" y="10.5" width="7" height="7" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M14 2.5v8M14 17.5v8M2.5 14h8M17.5 14h8" stroke="currentColor" stroke-width="1.2" opacity=".5"/>
+      </svg>
+      <span>华宸云网</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#models">模型目录</a>
+      <a href="#metering">计量</a>
+      <a href="#access">接入</a>
+      <a href="#price">价格</a>
+      <a href="#compliance">合规</a>
+    </nav>
+    <a class="nav-cta" href="#access">控制台</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="shell hero-grid">
+      <div class="hero-right">
+        <span class="seal" aria-hidden="true">华宸</span>
+        <h1 class="hero-title" id="hero-title">企业的模型出口</h1>
+      </div>
+      <div class="hero-copy">
+        <p class="hero-lede">把通义千问与 DeepSeek 收敛为一个企业级 API 出口。<br class="lede-br">按部门计量，按项目开票，对话正文不留存。</p>
+        <div class="hero-acts">
+          <a class="btn btn-solid" href="#access">申请接入</a>
+          <a class="btn btn-line" href="#models">查看模型目录</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="服务概况">
+    <div class="shell stats-grid">
+      <dl class="stat">
+        <dt>接入模型</dt>
+        <dd>12</dd>
+      </dl>
+      <dl class="stat">
+        <dt>可用区</dt>
+        <dd>华北·华东</dd>
+      </dl>
+      <dl class="stat">
+        <dt>近一年可用性</dt>
+        <dd>99.95%</dd>
+      </dl>
+      <dl class="stat">
+        <dt>正文留存</dt>
+        <dd>0 字节</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec" id="models" aria-labelledby="models-title">
+    <div class="shell">
+      <header class="sec-head">
+        <h2 id="models-title">模型目录</h2>
+        <p class="sec-note">上架模型、上下文窗口与现行单价。</p>
+      </header>
+
+      <table class="tbl tbl-models">
+        <caption class="sr-only">模型目录：上下文窗口，以及每百万 token 的输入与输出价格</caption>
+        <thead>
+          <tr>
+            <th scope="col">模型</th>
+            <th scope="col" class="num">上下文</th>
+            <th scope="col" class="num">输入</th>
+            <th scope="col" class="num">输出</th>
+            <th scope="col">适用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="模型"><span class="model">qwen-max</span></td>
+            <td data-label="上下文" class="num">131k</td>
+            <td data-label="输入" class="num">2.4</td>
+            <td data-label="输出" class="num">9.6</td>
+            <td data-label="适用">复杂推理、长文档</td>
+          </tr>
+          <tr>
+            <td data-label="模型"><span class="model">qwen-plus</span></td>
+            <td data-label="上下文" class="num">131k</td>
+            <td data-label="输入" class="num">0.8</td>
+            <td data-label="输出" class="num">2.0</td>
+            <td data-label="适用">通用生产负载</td>
+          </tr>
+          <tr>
+            <td data-label="模型"><span class="model">qwen-flash</span></td>
+            <td data-label="上下文" class="num">131k</td>
+            <td data-label="输入" class="num">0.15</td>
+            <td data-label="输出" class="num">0.6</td>
+            <td data-label="适用">高并发、低时延</td>
+          </tr>
+          <tr>
+            <td data-label="模型"><span class="model">deepseek-chat</span></td>
+            <td data-label="上下文" class="num">128k</td>
+            <td data-label="输入" class="num">2.0</td>
+            <td data-label="输出" class="num">8.0</td>
+            <td data-label="适用">通用对话、写作</td>
+          </tr>
+          <tr>
+            <td data-label="模型"><span class="model">deepseek-reasoner</span></td>
+            <td data-label="上下文" class="num">128k</td>
+            <td data-label="输入" class="num">4.0</td>
+            <td data-label="输出" class="num">16.0</td>
+            <td data-label="适用">数学、代码、多步推理</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">单位：元 / 百万 token。上表为界面演示价，签约价格以正式价目表为准。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="metering" aria-labelledby="metering-title">
+    <div class="shell">
+      <header class="sec-head">
+        <h2 id="metering-title">计量</h2>
+        <p class="sec-note">一个 Key 的用量，如何落到部门与项目。</p>
+      </header>
+
+      <div class="meter">
+        <div class="meter-copy">
+          <p class="lead">计量只落在账务字段上，不落在对话内容上。</p>
+          <ul class="points">
+            <li>Key 绑定部门与项目</li>
+            <li>预扣与结算同请求完成</li>
+            <li>余额按账户共享</li>
+            <li>并发透支被挡住</li>
+          </ul>
+        </div>
+
+        <div class="meter-side">
+          <h3 class="sr-only">计量归属</h3>
+          <dl class="ledger">
+            <div>
+              <dt>部门</dt>
+              <dd>用量按部门归集，报表可按部门拆分</dd>
+            </div>
+            <div>
+              <dt>项目</dt>
+              <dd>一个项目一张发票，费用回溯到项目</dd>
+            </div>
+            <div>
+              <dt>Key</dt>
+              <dd>每个 Key 只属于一个部门与一个项目</dd>
+            </div>
+            <div>
+              <dt>账单</dt>
+              <dd>从账户余额扣减，附部门与项目两级明细</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="access" aria-labelledby="access-title">
+    <div class="shell">
+      <header class="sec-head">
+        <h2 id="access-title">接入</h2>
+        <p class="sec-note">兼容 OpenAI 协议，替换 base_url 即可迁移。</p>
+      </header>
+
+      <div class="access">
+        <div class="eps-col">
+          <h3 class="col-cap">接口</h3>
+          <ul class="eps">
+            <li>
+              <div class="ep-line"><span class="ep-m">POST</span><code class="ep-p">/v1/chat/completions</code></div>
+              <p class="ep-d">对话 · 支持流式</p>
+            </li>
+            <li>
+              <div class="ep-line"><span class="ep-m">POST</span><code class="ep-p">/v1/embeddings</code></div>
+              <p class="ep-d">向量化</p>
+            </li>
+            <li>
+              <div class="ep-line"><span class="ep-m">GET</span><code class="ep-p">/v1/models</code></div>
+              <p class="ep-d">模型清单</p>
+            </li>
+          </ul>
+        </div>
+
+        <figure class="code-fig">
+          <figcaption>请求示例</figcaption>
+          <pre><code>curl https://api.huachen.example/v1/chat/completions \
+  -H "Authorization: Bearer $HC_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": <span class="tok">"deepseek-reasoner"</span>,
+    "messages": [
+      {"role": "user", "content": "把这份合同的付款条款按风险分级"}
+    ],
+    "stream": true
+  }'</code></pre>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="price" aria-labelledby="price-title">
+    <div class="shell">
+      <header class="sec-head">
+        <h2 id="price-title">价格</h2>
+        <p class="sec-note">三种结算方式，同一份用量数据。</p>
+      </header>
+
+      <table class="tbl tbl-price">
+        <caption class="sr-only">结算方式：结算周期、发票类型与适用场景</caption>
+        <thead>
+          <tr>
+            <th scope="col">方式</th>
+            <th scope="col">结算</th>
+            <th scope="col">发票</th>
+            <th scope="col">适合</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-label="方式">标准</td>
+            <td data-label="结算">按量预充</td>
+            <td data-label="发票">按月汇总，开普票</td>
+            <td data-label="适合">试点项目、小规模验证</td>
+          </tr>
+          <tr>
+            <td data-label="方式">部门</td>
+            <td data-label="结算">月结后付</td>
+            <td data-label="发票">按部门拆分，开增值税专票</td>
+            <td data-label="适合">多个部门共用一个出口</td>
+          </tr>
+          <tr>
+            <td data-label="方式">专属</td>
+            <td data-label="结算">年度合同</td>
+            <td data-label="发票">项目合同 + 分期开票</td>
+            <td data-label="适合">独占算力、专线接入</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">合同价与账期以双方签署文件为准。</p>
+    </div>
+  </section>
+
+  <section class="sec" id="compliance" aria-labelledby="compliance-title">
+    <div class="shell">
+      <header class="sec-head">
+        <h2 id="compliance-title">合规与安全</h2>
+        <p class="sec-note">服务承诺与正文留存的边界。</p>
+      </header>
+
+      <dl class="comp">
+        <div>
+          <dt>上游合法</dt>
+          <dd>只用境内已备案模型（阿里云百炼、DeepSeek 官方），不经账号池、不转售境外接口。</dd>
+        </div>
+        <div>
+          <dt>不存正文</dt>
+          <dd>提示词与回复不落库、不写日志；只记录 token 数与账务字段。</dd>
+        </div>
+        <div>
+          <dt>可被验证</dt>
+          <dd>提供金丝雀验证脚本，客户可自行复跑，核对正文零留存。</dd>
+        </div>
+        <div>
+          <dt>审计留痕</dt>
+          <dd>管理动作写哈希链审计表，防篡改，不含任何对话内容。</dd>
+        </div>
+        <div>
+          <dt>备案齐备</dt>
+          <dd>ICP 备案、公安联网备案、生成式 AI 服务登记、等保二级。</dd>
+        </div>
+        <div>
+          <dt>按法留存</dt>
+          <dd>访问日志（IP、时间、状态码）依法留存六个月，受监管要求约束，不含正文。</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="shell">
+    <div class="foot-top">
+      <div>
+        <p class="foot-brand">华宸云网</p>
+        <p class="foot-note">示例品牌，用于界面演示。本站不提供真实服务。</p>
+      </div>
+      <p class="foot-icp">京 ICP 备 00000000 号 · 京公网安备 00000000000000 号</p>
+    </div>
+    <p class="foot-credit"><a href="https://github.com/QuantumNous/new-api">Frontend design and development by New API contributors.</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

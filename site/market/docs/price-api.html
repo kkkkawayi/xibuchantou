@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>价格接口文档（原价 / 折扣 / 折扣后价格）</title>
+<style>
+body{margin:0;background:#f6f7f9;color:#1c1f23;font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:28px 16px 64px}
+h1{font-size:24px;margin:0 0 6px}p{margin:8px 0}
+section{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px 22px;margin:0 0 16px}
+h2{font-size:18px;margin:0 0 10px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+code{background:#f0f2f5;border-radius:4px;padding:1px 5px}
+pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px 16px;overflow-x:auto;line-height:1.55}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid #e5e7eb;padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#f3f4f6;font-weight:600}
+.muted{color:#6b7280;font-size:13px}
+.tag{display:inline-block;background:#eff4ff;color:#2563eb;border-radius:999px;padding:1px 10px;font-size:12px;margin-right:6px}
+@media print{body{background:#fff}.wrap{max-width:none;padding:0}section{border-color:#ddd;break-inside:avoid}pre{white-space:pre-wrap;word-break:break-all}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>价格接口文档</h1>
+  <p class="muted">西枢词元对外价格接口：每条价格都给出 <b>原价</b>（官方价）、<b>折扣</b>、<b>折扣后价格</b>（本站售价）及单位。适用于程序 / AI / 脚本核对折扣与预估费用。</p>
+
+  <section>
+    <h2>1. 接口列表</h2>
+    <table>
+      <tr><th>接口</th><th>说明</th></tr>
+      <tr><td><code>GET https://api.xibuchantou.com/pricing.json</code></td><td><b>推荐</b>：紧凑的价格接口，105 个模型 × 全部线路 × 全部档位，每个档位一条记录（原价 / 折扣 / 折扣后价）。公开可读，CORS 允许任意来源。</td></tr>
+      <tr><td><code>GET https://api.xibuchantou.com/catalog.json</code></td><td>模型目录（模型广场同源）。每个 <code>routes[]</code> 保留原 <code>prices</code> / <code>detail_prices</code> 数组，同时新增 <code>pricing_rows</code> / <code>detail_pricing_rows</code>（字段同上）。</td></tr>
+      <tr><td><code>GET https://api.xibuchantou.com/api/pricing</code></td><td>new-api 原生价格接口。每条 <code>data[]</code> 也附带 <code>pricing_rows</code> / <code>detail_pricing_rows</code>；登录代理账号时按代理价返回（<code>agent_price: true</code>）。</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>2. 字段说明（pricing_rows 的每一项）</h2>
+    <table>
+      <tr><th>字段</th><th>含义</th></tr>
+      <tr><td><code>label</code></td><td>价格项，如 <code>480p</code> / <code>1080p</code> / <code>4k</code> / <code>480p·含视频输入</code> / <code>输入</code> / <code>输出</code> / <code>缓存读取</code> / <code>参考图</code> 等，与模型广场价格表一致。</td></tr>
+      <tr><td><code>unit</code></td><td>计价单位：<code>M tokens</code>（元/百万 token）、<code>秒</code>（元/秒）、<code>张</code>（元/张）、<code>万字符</code>、<code>次</code>。</td></tr>
+      <tr><td><code>official_price</code></td><td><b>原价</b>：模型官方公布价（官方价）。官方价缺失时为 <code>null</code>。</td></tr>
+      <tr><td><code>discount</code></td><td><b>折扣</b>：折扣系数 = <code>final_price ÷ official_price</code>（如 <code>0.65</code> 表示 6.5 折）。无官方价或官方价低于售价（无折扣可言）时为 <code>null</code>。</td></tr>
+      <tr><td><code>discount_label</code></td><td>中文折扣，如 <code>6.5折</code>、<code>6.1折</code>；等于官方价时为 <code>原价</code>；无折扣/无官方价时为 <code>null</code>。</td></tr>
+      <tr><td><code>final_price</code></td><td><b>折扣后价格</b>：本站对你的实际售价（元，按 <code>unit</code> 计价）。公开目录是普通客户价；代理账号登录后的 <code>/api/pricing</code> 是代理价。</td></tr>
+    </table>
+    <p class="muted">币种：人民币（<code>currency: "CNY"</code>）。折扣口径：<code>final_price = official_price × discount</code>。计费时以实际用量 × 对应档位 <code>final_price</code> 结算（视频按输出 token 数，图片按张，按秒视频按秒，语音按字符）。</p>
+  </section>
+
+  <section>
+    <h2>3. 示例</h2>
+    <p>Seedance 2.0 专线（<code>doubao-seedance-2-0-260128</code>），<code>/pricing.json</code> 中：</p>
+<pre>{
+  "model": "doubao-seedance-2-0-260128",
+  "routes": [{
+    "route": "yys", "unit": "M tokens",
+    "prices": [
+      {"label":"480p","unit":"M tokens","official_price":46.0,"discount":0.65,"discount_label":"6.5折","final_price":29.9},
+      {"label":"1080p","unit":"M tokens","official_price":51.0,"discount":0.65,"discount_label":"6.5折","final_price":33.15},
+      {"label":"4k","unit":"M tokens","official_price":26.0,"discount":0.65,"discount_label":"6.5折","final_price":16.9}
+    ]
+  }]
+}</pre>
+    <p>折扣核对：<code>29.9 ÷ 46 = 0.65 → 6.5 折</code>（<code>final_price / official_price = discount</code>）。代理账号登录后，同一档位返回代理价：例如 480p <code>official_price 46.0 / discount 0.61 / final_price 28.06</code>。</p>
+    <p>用 curl 快速查看某个模型的全部档位：</p>
+<pre>curl -s https://api.xibuchantou.com/pricing.json | python3 -c "import json,sys; d=json.load(sys.stdin); m=[x for x in d['models'] if x['model']=='doubao-seedance-2-0-260128'][0]; print(json.dumps(m['routes'][0]['prices'], ensure_ascii=False, indent=2))"</pre>
+  </section>
+
+  <section>
+    <h2>4. 说明</h2>
+    <ul>
+      <li>价格由 <code>ops/sync_upstream.py</code> 每次同步（上游价目变更约 2 分钟内触发，每小时兜底）自动写入；专线（yys）价格由 <code>ops/price_guard.py</code> 按当前启用渠道结算组动态重算；官方原价每日从火山方舟官方价格页核对（<code>ops/sync_telecom_prices.py</code>）。</li>
+      <li>代理价（<code>~agent</code> 分组）不在公开 <code>/pricing.json</code> / <code>/catalog.json</code> 中；代理账号登录后通过 <code>/api/pricing</code> 或控制台模型广场看到的即代理价。</li>
+      <li><code>pricing_rows</code> 只新增在原有字段旁边，<code>prices</code> / <code>detail_prices</code> 的数组格式保持不变，兼容旧读取方。</li>
+      <li>完整接口手册：<a href="seedance-yys.html">Seedance 视频生成接口文档</a>。</li>
+    </ul>
+  </section>
+</div>
+</body>
+</html>

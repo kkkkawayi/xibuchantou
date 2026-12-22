@@ -1,0 +1,18 @@
+{
+  "ModelRatio": {
+    "mock-chat": 1,
+    "qwen-max": 30.0,
+    "qwen-plus": 10.0,
+    "qwen-flash": 2.0,
+    "deepseek-chat": 25.0,
+    "deepseek-reasoner": 50.0
+  },
+  "CompletionRatio": {
+    "mock-chat": 4,
+    "qwen-max": 4.0,
+    "qwen-plus": 2.5,
+    "qwen-flash": 4.0,
+    "deepseek-chat": 4.0,
+    "deepseek-reasoner": 4.0
+  }
+}

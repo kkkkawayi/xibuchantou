@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibTV × 西枢 Seedance 一键配置</title>
+<meta name="description" content="双击运行，自动安装 LibTV 命令行、登录、保存西枢令牌、选择画布，并在桌面生成「西枢出片」图标。">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c1f23;--text2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-bg:#eff4ff;--code-bg:#0f172a;--code-text:#e2e8f0;--ok:#047857;--ok-bg:#ecfdf5;--warn:#b45309;--warn-bg:#fff7ed;--th:#f3f4f6}
+@media (prefers-color-scheme:dark){:root{--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--ok-bg:#12261f;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:26px 16px 64px}
+header.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 26px;margin-bottom:18px}
+header.hero h1{margin:0 0 8px;font-size:26px}
+header.hero p{margin:0;color:var(--text2)}
+.badge{display:inline-block;background:var(--ok-bg);color:var(--ok);border-radius:999px;padding:2px 10px;font-size:12px;margin-left:8px;vertical-align:middle}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:16px}
+section h2{margin:0 0 12px;font-size:19px}
+section h3{margin:18px 0 8px;font-size:16px}
+p{margin:8px 0}
+ol,ul{margin:8px 0;padding-left:22px}
+li{margin:6px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--th);border-radius:4px;padding:1px 5px;word-break:break-all}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:10px 0}
+pre code{background:none;padding:0;color:inherit;word-break:normal}
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 6px}
+.dl a{display:block;border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;color:var(--text);background:var(--bg);position:relative}
+.dl a:hover{border-color:var(--accent)}
+.dl a.rec{border-color:var(--accent);background:var(--accent-bg)}
+.dl b{display:block;font-size:17px;margin-bottom:4px}
+.dl span{color:var(--text2);font-size:13px}
+.dl .tag{position:absolute;top:10px;right:10px;font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 8px}
+.copyrow{display:flex;gap:8px;align-items:flex-start;background:var(--accent-bg);border-radius:10px;padding:10px 12px;margin:10px 0}
+.copyrow code{flex:1;background:none;color:var(--text);font-size:12.5px;line-height:1.6}
+.btn{border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:8px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--accent);color:#fff}
+.note{background:var(--warn-bg);border-left:3px solid var(--warn);border-radius:6px;padding:10px 14px;margin:10px 0}
+.ok{background:var(--ok-bg);border-left:3px solid var(--ok);border-radius:6px;padding:10px 14px;margin:10px 0}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:600;white-space:nowrap}
+.muted{color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+@media (max-width:700px){.dl{grid-template-columns:1fr}header.hero h1{font-size:22px}section{padding:16px 18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>LibTV × 西枢 Seedance 一键配置</h1>
+  <p>双击运行，自动装好 LibTV 命令行、登录、保存令牌、选择画布，并在桌面生成「西枢出片」图标。<b>最少两步需要你操作：在浏览器登录 LibTV、粘贴一次西枢令牌</b>；多个画布需要选一下，没有画布可以一键新建；系统权限（macOS 首次打开、Windows SmartScreen、终端权限）可能需要确认。</p>
+  <p class="muted">费用走西枢账户，不扣 LibTV 积分；LibTV 非会员也能用 Seedance。</p>
+</header>
+
+<section id="download">
+  <h2>1. 下载并双击</h2>
+  <div class="dl">
+    <a id="mac" href="libtv/setup-macos.terminal" download="LibTV西枢一键配置.terminal">
+      <b>macOS</b><span>下载 .terminal，双击打开</span>
+    </a>
+    <a id="win" href="libtv/setup-windows.cmd" download="LibTV西枢一键配置.cmd">
+      <b>Windows</b><span>下载 .cmd，双击运行</span>
+    </a>
+    <a id="linux" href="libtv/setup-linux.sh" download="LibTV西枢一键配置.sh">
+      <b>Linux</b><span>下载 .sh，运行 bash 文件名</span>
+    </a>
+  </div>
+  <p class="muted" id="osTip"></p>
+  <p class="muted">macOS 也可以下载 <a href="libtv/setup-macos.command" download="LibTV西枢一键配置.command">.command</a>，但它需要可执行权限（下载后一般为只读，需在终端运行 <code>bash 文件名</code>）；推荐用上面的 .terminal。</p>
+  <div class="note"><b>系统提示无法打开？</b> macOS 右键文件 →「打开」；Windows 点「更多信息」→「仍要运行」。这是因为文件没有代码签名，不是病毒。也可以直接用下面的命令方式。</div>
+</section>
+
+<section id="command">
+  <h2>或者：复制一条命令</h2>
+  <p class="muted">macOS / Linux（终端）：</p>
+  <div class="copyrow"><code id="cmdmac">curl -fsSL https://api.xibuchantou.com/market/docs/libtv/setup.sh | bash</code><button class="btn" data-copy="cmdmac">复制</button></div>
+  <p class="muted">Windows（PowerShell）：</p>
+  <div class="copyrow"><code id="cmdwin">irm https://api.xibuchantou.com/market/docs/libtv/setup.ps1 | iex</code><button class="btn" data-copy="cmdwin">复制</button></div>
+</section>
+
+<section id="how">
+  <h2>2. 跟着向导走</h2>
+  <ol>
+    <li><b>安装 LibTV 命令行</b>：向导从 LibTV 官方静态站下载，装到 <code>~/.libtv</code>，不改 shell 配置。</li>
+    <li><b>登录 LibTV</b>：点一下按钮，浏览器打开登录页；登录完成后向导自动继续。</li>
+    <li><b>粘贴西枢令牌</b>：在 <a href="/console" target="_blank" rel="noopener">西枢控制台 → 令牌管理</a> 创建一个 <code>sk-…</code>，粘贴进去验证余额。还没有账号？<a href="/sign-up" target="_blank" rel="noopener">先注册并充值</a>。</li>
+    <li><b>选择画布</b>：向导列出你的 LibTV 画布；只有一个会自动选中，没有可以一键新建。</li>
+    <li><b>生成桌面图标</b>：双击桌面「西枢出片」就开始守候；在画布里把视频节点改名为「西枢 镜头1」即可出片。</li>
+  </ol>
+  <div class="ok"><b>配置完成后</b>：双击桌面「西枢出片」= 守候画布；不用时关掉终端窗口即可。也可以直接在画布外运行 <code>python3 ~/.libtv-xishu/libtv_xishu.py run 镜头1</code>。</div>
+</section>
+
+<section id="what">
+  <h2>向导会做什么</h2>
+  <ul>
+    <li>下载 LibTV 官方命令行到 <code>~/.libtv</code>（已安装则跳过）。</li>
+    <li>下载桥接脚本 <code>libtv_xishu.py</code> 到 <code>~/.libtv-xishu</code>。</li>
+    <li>运行 <code>libtv login web</code> 完成登录（凭据由 LibTV 自己保存）。</li>
+    <li>把西枢令牌写到 <code>~/.config/libtv-xishu/config.json</code>（权限 600，只在本机）。</li>
+    <li>把画布项目写进配置，并在桌面生成「西枢出片」启动图标。</li>
+    <li>任务记录保存在 <code>~/.libtv-xishu/xishu-tasks.jsonl</code>；成片另存 <code>xishu-out/</code>。</li>
+  </ul>
+  <p class="muted">向导只监听 <code>127.0.0.1</code> 本机回环地址，页面带一次性随机令牌，只接受本机页面发起的请求。</p>
+</section>
+
+<section id="privacy">
+  <h2>数据去哪儿</h2>
+  <ul>
+    <li><b>西枢令牌</b>只发往你填写的接口地址（默认 <code>https://api.xibuchantou.com</code>），用于验证/查询余额、提交和查询视频任务；不会发往其它第三方。</li>
+    <li><b>提示词、参考素材</b>会发往西枢词元（出片必需）：≤4MB 的图片会下载后以 base64 内容随请求提交；视频 / 音频 / 大图发地址给西枢转存（由西枢服务器拉取）。出片完成后，<b>成片会由工具上传回 LibTV</b>，写进你的画布节点。</li>
+    <li><b>LibTV 登录凭据</b>由 LibTV 命令行保存在本机，向导不读取、不上传。</li>
+    <li>本机配置在 <code>~/.config/libtv-xishu/config.json</code>（权限 600；Windows / FAT 文件系统上 600 不保证）；任务记录在 <code>~/.libtv-xishu/</code>。</li>
+  </ul>
+  <p class="muted">完整说明见 <a href="/privacy-policy" target="_top">隐私政策</a>。</p>
+</section>
+
+<section id="faq">
+  <h2>常见问题</h2>
+  <div class="tbl"><table>
+    <tr><td>没有 Python 3.8+</td><td>macOS 双击时会引导安装命令行工具；Windows 会尝试用 winget 安装，或打开 python.org 下载页。装完再运行一次。</td></tr>
+    <tr><td>LibTV 登录没有自动跳回</td><td>向导运行日志里会显示登录链接，复制到浏览器打开即可；登录完成后页面会自动继续。</td></tr>
+    <tr><td>读不到画布项目</td><td>先在 <a href="https://www.liblib.tv/" target="_blank" rel="noopener">LibTV</a> 里新建一个画布，再点「读取我的画布」；也可以直接粘贴画布地址里 <code>projectId=</code> 后面那串 UUID。</td></tr>
+    <tr><td>桌面图标双击没反应</td><td>macOS 右键 →「打开」；Windows 右键 →「以管理员身份运行」一般不需要，直接双击即可。仍不行就在终端运行 <code>bash ~/Desktop/西枢出片.command</code>（macOS）或 <code>%USERPROFILE%\Desktop\西枢出片.bat</code>（Windows）看报错。</td></tr>
+    <tr><td>为什么不是「全自动」</td><td>最少需要两步人工操作：浏览器登录 LibTV（LibTV 的登录无法代填）、粘贴西枢令牌。多个画布时需要选一下（只有一个会自动选中，没有可以一键新建）；macOS 首次打开、Windows SmartScreen、终端权限也可能需要确认。</td></tr>
+    <tr><td>想换令牌 / 换画布</td><td>重新运行一次向导即可，旧配置会被覆盖；也可以直接编辑 <code>~/.config/libtv-xishu/config.json</code>。</td></tr>
+  </table></div>
+</section>
+
+<section id="more">
+  <h2>更多</h2>
+  <p>手动安装与参数说明：<a href="libtv.html">LibTV 接入指南</a>。接口与计费：<a href="seedance-yys.html">Seedance 视频生成文档</a>。不想用 LibTV：<a href="toonflow.html">Toonflow 画布</a>可以直接填西枢令牌。</p>
+</section>
+<footer>西枢词元 · 一键配置 · 更新于 2026-11-26</footer>
+</div>
+<script>
+(function(){
+  var ua=navigator.userAgent||'';
+  var id=null, tip='';
+  if(/Macintosh|Mac OS X/i.test(ua)){id='mac';tip='检测到 macOS，推荐左边的 .terminal 文件。';}
+  else if(/Windows/i.test(ua)){id='win';tip='检测到 Windows，推荐左边的 .cmd 文件。';}
+  else if(/Linux/i.test(ua)){id='linux';tip='检测到 Linux，推荐左边的 .sh 文件。';}
+  if(id){var el=document.getElementById(id);if(el){el.className='rec';var t=document.createElement('span');t.className='tag';t.textContent='推荐';el.appendChild(t);}}
+  document.getElementById('osTip').textContent=tip||'按你的系统选择对应文件；不确定就用下面的命令方式。';
+})();
+(function(){
+  var base=location.origin+"/market/docs/libtv";
+  var m=document.getElementById("cmdmac"), w=document.getElementById("cmdwin");
+  if(m)m.textContent="export LIBTV_XISHU_BASE=\""+base+"\"; curl -fsSL "+base+"/setup.sh | bash";
+  if(w)w.textContent="$env:LIBTV_XISHU_BASE=\""+base+"\"; irm "+base+"/setup.ps1 | iex";
+})();
+document.querySelectorAll('[data-copy]').forEach(function(b){
+  b.addEventListener('click',function(){
+    var text=document.getElementById(b.getAttribute('data-copy')).textContent;
+    var done=function(){b.textContent='已复制';setTimeout(function(){b.textContent='复制';},1500);};
+    var fail=function(){b.textContent='复制失败，请手动选中';setTimeout(function(){b.textContent='复制';},2500);};
+    var legacy=function(){
+      try{
+        var ta=document.createElement('textarea');
+        ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+        document.body.appendChild(ta);ta.select();
+        var ok=document.execCommand('copy');
+        document.body.removeChild(ta);
+        if(ok){done();}else{fail();}
+      }catch(e){fail();}
+    };
+    if(navigator.clipboard&&window.isSecureContext){
+      navigator.clipboard.writeText(text).then(done,legacy);
+    }else{legacy();}
+  });
+});
+</script>
+</body>
+</html>

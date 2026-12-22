@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAGI-2 视频生成接口文档</title>
+<meta name="description" content="magi-2（Sand AI）视频生成接口：文生视频、图生视频，4–30 秒、1080p、原生音频，参数取值、请求示例、查询结果与计费。">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c1f23;--text2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-bg:#eff4ff;--code-bg:#0f172a;--code-text:#e2e8f0;--ok:#047857;--warn:#b45309;--warn-bg:#fff7ed;--th:#f3f4f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 16px 64px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:14px}
+nav.toc .ttl{font-weight:600;margin-bottom:8px}
+nav.toc a{display:block;color:var(--text2);text-decoration:none;padding:4px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--accent);border-left-color:var(--accent)}
+main{min-width:0}
+header.hero{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:20px}
+header.hero h1{margin:0 0 6px;font-size:24px}
+header.hero p{margin:0;color:var(--text2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--accent-bg);color:var(--accent);border-radius:999px;padding:2px 12px;font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:18px}
+section h2{margin:0 0 12px;font-size:19px}
+section h3{margin:18px 0 8px;font-size:16px}
+p{margin:8px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--th);border-radius:4px;padding:1px 5px}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:10px 0}
+pre code{background:none;padding:0;color:inherit}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:600;white-space:nowrap}
+td code{white-space:normal;word-break:break-all}
+.note{background:var(--warn-bg);border-left:3px solid var(--warn);border-radius:6px;padding:10px 14px;margin:10px 0;color:var(--text)}
+.ok{color:var(--ok);font-weight:600}
+.muted{color:var(--muted);font-size:13px}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}nav.toc{position:static;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}}
+@media print{body{background:#fff;font-size:12px}nav.toc{display:none}.wrap{display:block;max-width:none;padding:0}section,header.hero{break-inside:auto;border-color:#ddd}pre,tr,.note{break-inside:avoid}h2,h3{break-after:avoid}pre{white-space:pre-wrap;word-break:break-all}a{color:inherit}.tbl{overflow:visible}table{font-size:10.5px}th,td{padding:5px 6px;word-break:break-word}th{white-space:normal}}
+.nw1 td:first-child,.nw1 th:first-child{white-space:nowrap}.nw1 td:first-child code{white-space:nowrap;word-break:normal}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="目录">
+  <div class="ttl">目录</div>
+  <a href="#base">1. 接入信息</a>
+  <a href="#caps">2. 模型能力与规格</a>
+  <a href="#quick">3. 快速开始</a>
+  <a href="#params">4. 请求参数</a>
+  <a href="#input">5. 输入方式与示例</a>
+  <a href="#native">6. 火山原生写法</a>
+  <a href="#query">7. 查询任务与结果</a>
+  <a href="#price">8. 计费</a>
+  <a href="#errors">9. 常见错误</a>
+  <a href="#code">10. 代码示例</a>
+  <a href="#faq">11. 常见问题</a>
+  <a href="#changelog">12. 更新记录</a>
+</nav>
+<main>
+<header class="hero">
+  <h1>MAGI-2 视频生成接口文档</h1>
+  <p>Sand AI 的 MAGI-2 音视频生成模型（本站模型名 <code>magi-2</code>）。支持文生视频、图生视频（参考图）、参考生视频；原生音频；时长 4–30 秒；输出分辨率固定 1080p。本文档所有参数、示例和计费说明均在 2026-12-16 通过本站在线实测。</p>
+  <div class="chips"><span class="chip">magi-2</span><span class="chip">POST /v1/videos</span><span class="chip">1080p · 4–30s</span></div>
+</header>
+
+<section id="base">
+  <h2>1. 接入信息</h2>
+  <div class="tbl"><table class="nw1">
+    <tr><th>项目</th><th>内容</th></tr>
+    <tr><td>Base URL</td><td><code>https://api.xibuchantou.com</code></td></tr>
+    <tr><td>鉴权</td><td>请求头 <code>Authorization: Bearer sk-你的令牌</code>（控制台「令牌管理」创建）</td></tr>
+    <tr><td>提交任务（推荐）</td><td><code>POST /v1/videos</code>，<code>Content-Type: application/json</code></td></tr>
+    <tr><td>查询任务</td><td><code>GET /v1/videos/{task_id}</code>（<code>task_id</code> 为提交时返回的 <code>id</code>）</td></tr>
+    <tr><td>火山原生写法</td><td><code>POST /api/v3/contents/generations/tasks</code>、<code>GET /api/v3/contents/generations/tasks/{id}</code>、<code>GET /api/v3/contents/generations/tasks</code>（列表）、<code>DELETE /api/v3/contents/generations/tasks/{id}</code>（见第 6 节；已实测文生视频可用）</td></tr>
+    <tr><td>模型名</td><td><code>magi-2</code>（自动路由，默认走 kz4）<br><span class="muted">可用「模型名/线路」指定线路：<code>magi-2/kz4</code>（企业中转站）、<code>magi-2/fz6</code>（AIDC，标签「火山接口」，600 RPM）；不带后缀时自动路由。</span></td></tr>
+    <tr><td>任务方式</td><td>异步：提交后立即返回任务 ID，轮询查询接口直到 <code>status</code> 为 <code>completed</code> 或 <code>failed</code>。实测 4 秒 1080p 一条从提交到完成约 1.5–2.5 分钟（排队时更久，历史上出现过 10 分钟以上）；建议每 10–15 秒轮询一次。</td></tr>
+    <tr><td>可用线路与价格</td><td>kz4（企业中转站）：<b>¥0.515 / 秒</b>（自动路由默认最低价）<br>fz6（AIDC）：<b>¥0.54 / 秒</b>（600 RPM，标签「火山接口」）<br><span class="muted">代理账号（agent 分组）：kz4 ¥0.505 / 秒，fz6 ¥0.53 / 秒。价格以上游为准，如有调整以模型广场卡片当日价格为准。</span></td></tr>
+    <tr><td>模型列表</td><td><code>GET /v1/models</code> <b>不列出</b> <code>magi-2</code>（本站所有按秒计费的任务插件模型都不在里面）；<code>magi-2</code> 可以正常调用，模型与线路价格以模型广场为准。</td></tr>
+  </table></div>
+</section>
+
+<section id="caps">
+  <h2>2. 模型能力与规格</h2>
+  <div class="tbl"><table>
+    <tr><th>项目</th><th>规格</th></tr>
+    <tr><td>输入方式</td><td>文生视频（只写提示词）、图生视频 / 参考生视频（提示词 + 图片，最多 10 张参考图）；上游还支持参考视频（最多 5 段）与参考音频（最多 5 段），见第 5.3 节</td></tr>
+    <tr><td>输出分辨率</td><td>只有 <b>1080p</b>（1920×1080 或 1080×1920 等，按所选比例）。写 <code>480p</code> / <code>720p</code> / <code>4k</code> 返回 400：<code>resolution only supports 1080p</code></td></tr>
+    <tr><td>画面比例</td><td><code>16:9</code>（默认）/ <code>9:16</code> / <code>1:1</code> / <code>4:3</code> / <code>3:4</code> / <code>21:9</code></td></tr>
+    <tr><td>时长</td><td>整数秒，<b>4–30</b> 秒（必填）。&lt;4 或 &gt;30 返回 400：<code>duration must be an integer between 4 and 30 seconds</code><br><span class="muted">请求 4 秒实测成片 106 帧、时长 4.24 秒（25 fps），计费按请求的 4 秒。</span></td></tr>
+    <tr><td>帧率 / 编码</td><td>25 fps，H.264 视频 + AAC 立体声音频（MP4）</td></tr>
+    <tr><td>原生音频</td><td>默认<b>生成音频</b>（对白、音效、音乐）；<code>generate_audio: false</code> 关闭后输出无声视频。有声与无声<b>同价</b></td></tr>
+    <tr><td>提示词</td><td>中英文均可，最长约 15000 字符。写清楚主体、动作、镜头、氛围；需要配音时把台词写在引号里</td></tr>
+    <tr><td>参考图素材</td><td>最多 10 张；JPEG / PNG / WebP / BMP / TIFF / GIF / HEIC / HEIF；单张 &lt; 30 MB；每边 16–10000 px，总像素不超过 1600 万；公网 HTTPS 可直接下载的 URL（不支持 <code>asset://</code> / <code>assetId</code>）</td></tr>
+    <tr><td>参考视频素材</td><td>最多 5 段；MP4 / MOV（H.264 / H.265）；单段 ≤ 200 MB；单段 2–30 秒，多段合计 ≤ 30 秒（本站 <code>/v1/videos</code> 的字段尚未实测，见 5.3）</td></tr>
+    <tr><td>参考音频素材</td><td>最多 5 段；WAV / MP3；单段 ≤ 15 MB；多段合计 ≤ 30 秒（同上）</td></tr>
+  </table></div>
+  <div class="note"><b>提示：</b>magi-2 是「按秒」计费的视频模型，与 Seedance 的「按视频 token」计费不同。价格只和 <b>时长</b> 有关（分辨率固定 1080p，有声/无声同价，参考图不加价）：<b>费用 = 秒数 × 单价</b>。</div>
+</section>
+
+<section id="quick">
+  <h2>3. 快速开始</h2>
+  <p>文生视频，4 秒、1080p、16:9、带音频：</p>
+<pre><code>curl -X POST https://api.xibuchantou.com/v1/videos \
+  -H "Authorization: Bearer sk-你的令牌" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi-2",
+    "prompt": "傍晚的城市街道，行人慢慢走过，路灯亮起，镜头缓慢推进，电影感画面",
+    "metadata": {
+      "resolution": "1080p",
+      "duration": 4,
+      "ratio": "16:9",
+      "generate_audio": true
+    }
+  }'</code></pre>
+  <p>提交成功返回（HTTP 200）：</p>
+<pre><code>{
+  "created_at": 1797415450,
+  "id": "task_Q7itX2TP9Ys31c8wQu1kPRsBBu8E2hDS",
+  "model": "magi-2",
+  "object": "video",
+  "progress": 0,
+  "status": "queued",
+  "status_text": "排队中：任务已提交、等待上游开始生成，请继续轮询"
+}</code></pre>
+  <p>拿着 <code>id</code> 查询（每 10–15 秒一次）：</p>
+<pre><code>curl https://api.xibuchantou.com/v1/videos/task_Q7itX2TP9Ys31c8wQu1kPRsBBu8E2hDS \
+  -H "Authorization: Bearer sk-你的令牌"</code></pre>
+  <p>生成中（<code>progress</code> 会从 20 / 30 逐渐增长，通常几秒内跳到 100）：</p>
+<pre><code>{
+  "created_at": 1797415450,
+  "id": "task_Q7itX2TP9Ys31c8wQu1kPRsBBu8E2hDS",
+  "model": "magi-2",
+  "object": "video",
+  "progress": 30,
+  "status": "in_progress",
+  "status_text": "生成中：上游正在生成视频，请继续轮询（一般 1–3 分钟）"
+}</code></pre>
+  <p>完成（<code>status: "completed"</code>，成片在 <code>video_url</code>）：</p>
+<pre><code>{
+  "completed_at": 1797415539,
+  "created_at": 1797415450,
+  "id": "task_Q7itX2TP9Ys31c8wQu1kPRsBBu8E2hDS",
+  "model": "magi-2",
+  "object": "video",
+  "progress": 100,
+  "status": "completed",
+  "status_text": "已完成：视频可下载（见 video_url / content.video_url）",
+  "video_url": "https://cdn.sandai.cn/artifacts/magi-prod-cn/1f6251ca-974b-4d80-8d52-8fe64376260f/202612.mp4?auth_key=…"
+}</code></pre>
+  <p class="muted">上面这条是 2026-12-16 的真实测试任务：请求 4 秒 1080p 16:9，成片 1920×1080、25 fps、4.24 秒、带 AAC 立体声音轨；扣费 ¥2.06（0.515 × 4 秒）。</p>
+</section>
+
+<section id="params">
+  <h2>4. 请求参数</h2>
+  <p><code>POST /v1/videos</code> 请求体为 JSON。生成参数（分辨率、时长、比例、音频）<b>建议统一写在 <code>metadata</code> 里</b>（已实测）；顶层的 <code>duration</code> / <code>resolution</code> / <code>ratio</code> 也会被识别，但顶层写法必须同时带上 <code>ratio</code>（不带 <code>ratio</code> 会报 <code>aspectRatio must be one of …</code>）。两种写法不要混用，统一用一种即可。</p>
+  <h3>4.1 顶层字段</h3>
+  <div class="tbl"><table>
+    <tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr>
+    <tr><td><code>model</code></td><td>string</td><td>是</td><td><code>magi-2</code>；或指定线路 <code>magi-2/kz4</code>、<code>magi-2/fz6</code></td></tr>
+    <tr><td><code>prompt</code></td><td>string</td><td>是</td><td>提示词，中英文均可，最长约 15000 字符。描述主体、动作、镜头、氛围；要生成台词/旁白时把台词写在引号里</td></tr>
+    <tr><td><code>images</code></td><td>string[]</td><td>否</td><td>参考图 URL 列表（公网 HTTPS 可下载），图生视频 / 参考生视频用。<b>实测</b>：<code>images: ["https://…"]</code> 可保留参考图里的人物与服饰（见 5.2）。可传 1–10 张</td></tr>
+    <tr><td><code>metadata</code></td><td>object</td><td>建议</td><td>生成参数，见 4.2</td></tr>
+    <tr><td><code>duration</code> / <code>resolution</code> / <code>ratio</code></td><td>—</td><td>否</td><td>可写在顶层（与 metadata 二选一）：顶层写法必须带 <code>ratio</code>；推荐直接写入 <code>metadata</code></td></tr>
+  </table></div>
+  <h3>4.2 metadata 字段</h3>
+  <div class="tbl"><table>
+    <tr><th>字段</th><th>类型</th><th>可填值</th><th>默认</th><th>说明</th></tr>
+    <tr><td><code>resolution</code></td><td>string</td><td>只能是 <code>1080p</code></td><td>1080p</td><td>输出分辨率固定 1080p。写其他值返回 400：<code>resolution only supports 1080p</code>（<code>error.param = resolution</code>），不扣费</td></tr>
+    <tr><td><code>duration</code></td><td>integer</td><td><code>4</code>–<code>30</code></td><td>—（必填）</td><td>成片时长（秒）。整数；小于 4 或大于 30 返回 400：<code>duration must be an integer between 4 and 30 seconds</code>（<code>error.param = duration</code>），不扣费。计费按这里的秒数</td></tr>
+    <tr><td><code>ratio</code></td><td>string</td><td><code>16:9</code> / <code>9:16</code> / <code>1:1</code> / <code>4:3</code> / <code>3:4</code> / <code>21:9</code></td><td>16:9</td><td>画面比例。<b>实测</b> <code>9:16</code> 输出 1080×1920 竖屏。写其他值返回 400：<code>aspectRatio must be one of 16:9, 9:16, 1:1, 4:3, 3:4, 21:9</code></td></tr>
+    <tr><td><code>generate_audio</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>true</td><td>是否生成原生音频。<b>实测</b> <code>false</code> 输出的视频没有音轨；不传默认带音轨。有声/无声计费相同</td></tr>
+    <tr><td><code>seed</code></td><td>integer</td><td><code>0</code>–<code>4294967295</code>，或 <code>-1</code></td><td>随机</td><td>随机种子；<code>-1</code> 或不传为随机，<code>0</code> 也是有效种子</td></tr>
+    <tr><td><code>enhancePrompt</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>—</td><td>可以传，当前不改变生成结果</td></tr>
+  </table></div>
+  <p class="muted">不支持的取值 / 字段：分辨率只有 1080p；比例不支持 <code>9:21</code>、<code>3:2</code>、<code>2:3</code> 等；时长不能小于 4 秒或大于 30 秒；不支持 <code>asset://</code>。非法参数在提交阶段就返回 400 并指出是哪个参数（<code>error.param</code> / <code>message</code>），不扣费。</p>
+</section>
+
+<section id="input">
+  <h2>5. 输入方式与示例</h2>
+  <h3>5.1 文生视频</h3>
+  <p>只传 <code>prompt</code> + <code>metadata</code>：</p>
+<pre><code>curl -X POST https://api.xibuchantou.com/v1/videos \
+  -H "Authorization: Bearer sk-你的令牌" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi-2",
+    "prompt": "黄昏海岸线，电影级光影，镜头缓慢前推，海浪拍打礁石，伴随海浪声与海鸥叫声",
+    "metadata": {"resolution": "1080p", "duration": 5, "ratio": "16:9", "generate_audio": true}
+  }'</code></pre>
+  <p>无声视频把 <code>generate_audio</code> 改成 <code>false</code> 即可。</p>
+
+  <h3>5.2 图生视频 / 参考图</h3>
+  <p>在请求顶层加 <code>images</code> 数组（公网 HTTPS 图片地址，最多 10 张）。<b>实测</b>：传入一张团队合影，生成 4 秒视频里保留了合影中的人物面部、黑色 T 恤和衣服上的文字（见本文档更新记录）——参考图经本站 <code>/v1/videos</code> 的 <code>images</code> 字段传入是有效的。</p>
+<pre><code>curl -X POST https://api.xibuchantou.com/v1/videos \
+  -H "Authorization: Bearer sk-你的令牌" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi-2",
+    "prompt": "画面中的四位男士一起向镜头挥手微笑，镜头缓慢推近",
+    "images": ["https://your-bucket.example.com/team.png"],
+    "metadata": {"resolution": "1080p", "duration": 4, "ratio": "16:9", "generate_audio": false}
+  }'</code></pre>
+  <div class="note"><b>参考图要求：</b>公网 HTTPS 可直接下载（不能带 <code>#fragment</code>，不能需要 Cookie 或额外请求头），任务处理期间保持可访问；JPEG / PNG / WebP / BMP / TIFF / GIF / HEIC / HEIF，单张 &lt; 30 MB，每边 16–10000 px，总像素 ≤ 1600 万。多张参考图按顺序放进 <code>images</code>，在提示词里描述各张图的作用。</div>
+
+  <h3>5.3 参考视频 / 参考音频（进阶，按上游能力）</h3>
+  <p>上游 MAGI-2 支持参考生视频：参考视频最多 5 段（MP4 / MOV，单段 2–30 秒，多段合计 ≤ 30 秒，单段 ≤ 200 MB）、参考音频最多 5 段（WAV / MP3，合计 ≤ 30 秒，单段 ≤ 15 MB）。<b>当前本站 <code>/v1/videos</code> 只实测并文档化了 <code>images</code>（参考图）写法；参考视频 / 参考音频的字段映射尚未做实测验证</b>，如需使用请先联系技术支持确认写法，或先用小额任务验证。</p>
+</section>
+
+<section id="native">
+  <h2>6. 火山原生写法（可选）</h2>
+  <p>本站也提供火山方舟风格的异步任务接口。该入口已实测 <b>magi-2 文生视频</b>可用（2026-12-16）：</p>
+  <div class="tbl"><table>
+    <tr><th>操作</th><th>接口</th></tr>
+    <tr><td>提交任务</td><td><code>POST /api/v3/contents/generations/tasks</code></td></tr>
+    <tr><td>查询任务</td><td><code>GET /api/v3/contents/generations/tasks/{id}</code></td></tr>
+    <tr><td>任务列表</td><td><code>GET /api/v3/contents/generations/tasks?page_num=1&amp;page_size=20</code>（支持 <code>filter.model</code>、<code>filter.status</code>、<code>filter.task_ids</code>）</td></tr>
+    <tr><td>取消 / 删除</td><td><code>DELETE /api/v3/contents/generations/tasks/{id}</code>（排队中→取消并退款；已结束→从列表删除记录；生成中不能取消）</td></tr>
+  </table></div>
+  <h3>6.1 提交</h3>
+<pre><code>curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
+  -H "Authorization: Bearer sk-你的令牌" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "magi-2",
+    "content": [{"type": "text", "text": "夜晚的海边，灯塔光束扫过海面，镜头缓慢横移"}],
+    "resolution": "1080p",
+    "ratio": "16:9",
+    "duration": 4,
+    "generate_audio": true
+  }'</code></pre>
+  <p>服务器返回：</p>
+<pre><code>{
+  "id": "task_jprWlSxWJKomrYDBbkmSYtGxSJjoyMKU",
+  "task_id": "task_jprWlSxWJKomrYDBbkmSYtGxSJjoyMKU",
+  "site_task_id": "task_jprWlSxWJKomrYDBbkmSYtGxSJjoyMKU",
+  "status": "queued",
+  "status_text": "排队中：任务已提交，等待上游开始生成，请继续轮询"
+}</code></pre>
+  <h3>6.2 查询</h3>
+<pre><code>curl https://api.xibuchantou.com/api/v3/contents/generations/tasks/task_jprWlSxWJKomrYDBbkmSYtGxSJjoyMKU \
+  -H "Authorization: Bearer sk-你的令牌"</code></pre>
+  <p>完成时（<code>status: "succeeded"</code>，成片地址在 <code>content.video_url</code>）：</p>
+<pre><code>{
+  "completed_at": 1797416728,
+  "created_at": 1797416648,
+  "error": null,
+  "id": "task_jprWlSxWJKomrYDBbkmSYtGxSJjoyMKU",
+  "model": "magi-2",
+  "object": "video.generation",
+  "progress": 100,
+  "status": "succeeded",
+  "task_id": "task_jprWlSxWJKomrYDBbkmSYtGxSJjoyMKU",
+  "site_task_id": "task_jprWlSxWJKomrYDBbkmSYtGxSJjoyMKU",
+  "status_text": "已完成：视频可下载（见 content.video_url / result_url）",
+  "content": {"video_url": "https://cdn.sandai.cn/artifacts/magi-prod-cn/…/202612.mp4?auth_key=…"}
+}</code></pre>
+  <h3>6.3 与 <code>/v1/videos</code> 的差异与注意</h3>
+  <div class="tbl"><table>
+    <tr><th>项目</th><th><code>POST /v1/videos</code>（推荐）</th><th>火山原生 <code>/api/v3/contents/generations/tasks</code></th></tr>
+    <tr><td>提示词</td><td><code>prompt</code></td><td><code>content: [{"type":"text","text":"…"}]</code></td></tr>
+    <tr><td>参考图</td><td><code>images: ["url"]</code>（已实测有效）</td><td><code>content</code> 里 <code>image_url</code>（实测提交成功，但出片未采用参考图，<b>图生视频请用 /v1/videos 的 images</b>）</td></tr>
+    <tr><td>参数位置</td><td><code>metadata.{resolution,duration,ratio,generate_audio}</code></td><td>顶层 <code>resolution</code> / <code>ratio</code> / <code>duration</code> / <code>generate_audio</code></td></tr>
+    <tr><td>查询回包</td><td><code>status</code>：queued / in_progress / completed / failed；成片在 <code>video_url</code></td><td><code>status</code>：queued / running / succeeded / failed；成片在 <code>content.video_url</code></td></tr>
+    <tr><td>错误结构</td><td>OpenAI 风格 <code>{"code","error":{"code","message","param","type","request_id"}}</code></td><td>火山风格 <code>{"error":{"code","message","param","type","request_id"}}</code></td></tr>
+  </table></div>
+  <div class="note">不要用 <code>POST /v1/video/generations</code> 调 <code>magi-2</code>：该路径不认领任务插件模型，会返回 <code>503 model_not_found</code>（「分组 default 下模型 magi-2 无可用渠道」）。请用 <code>/v1/videos</code> 或上面的火山原生入口。</div>
+</section>
+
+<section id="query">
+  <h2>7. 查询任务与结果</h2>
+  <h3>7.1 <code>GET /v1/videos/{task_id}</code></h3>
+  <p>任务存在时 HTTP 始终是 200；成功或失败都要看 <code>status</code>。</p>
+  <div class="tbl"><table>
+    <tr><th><code>status</code></th><th>含义</th><th>下一步</th></tr>
+    <tr><td><code>queued</code></td><td>排队中（<code>progress</code> 20 左右）</td><td>继续轮询</td></tr>
+    <tr><td><code>in_progress</code></td><td>生成中（<code>progress</code> 30 起）</td><td>继续轮询</td></tr>
+    <tr><td><code>completed</code></td><td>成功（<code>progress</code> 100）</td><td>从 <code>video_url</code> 下载成片</td></tr>
+    <tr><td><code>failed</code></td><td>失败（<code>error.code</code> / <code>error.message</code>；预扣费用会退回）</td><td>看 <code>error</code>，简化提示词或减少素材后重试</td></tr>
+  </table></div>
+  <ul>
+    <li><b>成片链接：</b><code>video_url</code> 为带签名的临时直链（实测样例的 <code>auth_key</code> 有效期约 7 天），请尽快下载转存；过期后需重新生成任务或联系技术支持。</li>
+    <li><b>轮询频率：</b>建议每 10–15 秒一次，不要短于 5 秒；收到 <code>completed</code> / <code>failed</code> 后停止轮询。</li>
+    <li><b>任务 ID 对账：</b>提交返回的 <code>id</code> 就是本站任务号（<code>task_</code> 开头）；magi-2 走任务插件，没有火山官方 <code>cgt-</code> 任务号。控制台「使用日志」里可按模型 <code>magi-2</code> 查到扣费；火山原生任务列表（第 6 节）能列出 magi-2 的任务。</li>
+    <li><b>创建不是幂等的：</b>提交超时或没收到响应时，不要用同一参数立刻重复提交（会生成两条任务、扣两次费）。</li>
+  </ul>
+</section>
+
+<section id="price">
+  <h2>8. 计费</h2>
+  <p><b>费用 = 请求的 <code>duration</code>（秒）× 单价（元/秒）</b>。分辨率固定 1080p，有声 / 无声同价，参考图不加价。提交时按请求时长预扣，任务成功后结算；任务失败退回本次费用。</p>
+  <div class="tbl"><table>
+    <tr><th>线路</th><th>供应商 / 标签</th><th>普通价（元/秒）</th><th>代理价（元/秒）</th><th>4 秒约</th><th>5 秒约</th><th>10 秒约</th></tr>
+    <tr><td><code>magi-2</code> / <code>magi-2/kz4</code></td><td>企业中转站（自动路由默认）</td><td><b>0.515</b></td><td>0.505</td><td>¥2.06</td><td>¥2.58</td><td>¥5.15</td></tr>
+    <tr><td><code>magi-2/fz6</code></td><td>AIDC · 600 RPM · 火山接口</td><td><b>0.54</b></td><td>0.53</td><td>¥2.16</td><td>¥2.70</td><td>¥5.40</td></tr>
+  </table></div>
+  <ul>
+    <li><b>实测（普通价，kz4）：</b>4 秒 1080p 任务预扣并结算 <code>1,030,000</code> quota = <b>¥2.06</b>（0.515 × 4 秒；本站 500,000 quota = ¥1）。带参考图（<code>images</code>）、9:16 竖屏、关闭音频的任务收费相同。</li>
+    <li><b>代理价：</b>用户分组为 <code>agent</code> 的账号（令牌分组留空、跟随用户分组）自动按代理价计费。</li>
+    <li><b>价格变动：</b>价格随上游调整，如有变化以模型广场 <code>magi-2</code> 卡片 / 详情价格表为准。</li>
+    <li><b>输出时长：</b>请求 4 秒实测成片 106 帧、4.24 秒（25 fps），按请求的 4 秒计费。</li>
+  </ul>
+</section>
+
+<section id="errors">
+  <h2>9. 常见错误</h2>
+  <h3>9.1 提交阶段（HTTP 4xx / 5xx）</h3>
+  <div class="tbl"><table>
+    <tr><th>HTTP</th><th>错误信息（示例）</th><th>原因 / 处理</th></tr>
+    <tr><td>400</td><td><code>duration must be an integer between 4 and 30 seconds</code></td><td><code>duration</code> 不是整数，或小于 4 / 大于 30</td></tr>
+    <tr><td>400</td><td><code>resolution only supports 1080p</code></td><td>写了 480p / 720p / 4k 等；magi-2 只有 1080p</td></tr>
+    <tr><td>400</td><td><code>aspectRatio must be one of 16:9, 9:16, 1:1, 4:3, 3:4, 21:9</code></td><td>比例不在允许列表；或顶层写法没写 <code>ratio</code></td></tr>
+    <tr><td>400</td><td><code>invalid_parameter</code>（其它 message）</td><td>参考图 / 视频 / 音频超数量、时长或大小限制，或素材不是公网 HTTPS 地址；按 <code>message</code> 修正</td></tr>
+    <tr><td>401</td><td>无效的令牌</td><td>检查 <code>Authorization: Bearer sk-…</code>，或到控制台重建令牌</td></tr>
+    <tr><td>403</td><td><code>insufficient_user_quota</code></td><td>余额或订阅额度不足；充值后再试</td></tr>
+    <tr><td>404</td><td><code>task_not_exist</code> / <code>TaskNotFound</code></td><td>查询的任务号不存在，或不属于当前账号</td></tr>
+    <tr><td>429</td><td><code>rate_limit_exceeded</code></td><td>并发 / 频率超限（或当前分组上游负载已饱和）；等在前任务结束或稍后重试，建议退避 10 秒 / 30 秒 / 60 秒</td></tr>
+    <tr><td>503</td><td><code>model_not_found</code>：分组 default 下模型 magi-2 无可用渠道</td><td>用错了端点（<code>/v1/video/generations</code>）；改用 <code>/v1/videos</code> 或火山原生入口</td></tr>
+  </table></div>
+  <p>400 错误回包示例（<code>POST /v1/videos</code>）：</p>
+<pre><code>{
+  "code": "invalid_parameter",
+  "data": null,
+  "error": {
+    "code": "invalid_parameter",
+    "message": "duration must be an integer between 4 and 30 seconds",
+    "param": "duration",
+    "request_id": "202612161002492770921988268d9d6jgU0ymcu",
+    "type": "invalid_request_error"
+  },
+  "message": "duration must be an integer between 4 and 30 seconds"
+}</code></pre>
+  <p>火山原生入口的 400 示例：</p>
+<pre><code>{
+  "error": {
+    "code": "invalid_parameter",
+    "message": "duration must be an integer between 4 and 30 seconds",
+    "param": "duration",
+    "type": "BadRequest",
+    "request_id": "6e4f3a1d98c697c7d7b40a84e457afc5",
+    "upstream_request_id": "202612161002514656687218268d9d6tlipt2lV"
+  }
+}</code></pre>
+  <h3>9.2 任务生成失败（查询返回 <code>failed</code>）</h3>
+  <p>查询接口 HTTP 仍为 200，看 <code>status</code> 与 <code>error</code>：</p>
+  <div class="tbl"><table>
+    <tr><th><code>error.code</code></th><th>含义</th></tr>
+    <tr><td><code>generation_failed</code></td><td>生成失败（素材无法下载、内容未通过后续校验等）</td></tr>
+    <tr><td><code>generation_timeout</code></td><td>处理超时</td></tr>
+    <tr><td><code>content_policy_violation</code></td><td>内容审核未通过</td></tr>
+    <tr><td><code>service_unavailable</code></td><td>生成服务暂时不可用，可稍后重新提交</td></tr>
+  </table></div>
+  <p class="muted">失败任务的预扣费用会按实际退回（一般全额退款）；可在控制台「使用日志」核对。</p>
+</section>
+
+<section id="code">
+  <h2>10. 代码示例</h2>
+  <h3>10.1 Python（提交 + 轮询 + 下载）</h3>
+<pre><code>import time
+import requests
+
+BASE = "https://api.xibuchantou.com"
+KEY = "sk-你的令牌"
+HDR = {"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"}
+
+body = {
+    "model": "magi-2",
+    "prompt": "傍晚的城市街道，行人慢慢走过，路灯亮起，镜头缓慢推进，电影感画面",
+    "metadata": {"resolution": "1080p", "duration": 4, "ratio": "16:9", "generate_audio": True},
+}
+r = requests.post(f"{BASE}/v1/videos", headers=HDR, json=body, timeout=60)
+r.raise_for_status()
+task = r.json()
+tid = task["id"]
+print("task:", tid, task["status"])
+
+while True:
+    time.sleep(12)                       # 10–15 秒一次
+    j = requests.get(f"{BASE}/v1/videos/{tid}", headers=HDR, timeout=60).json()
+    print(j["status"], j.get("progress"))
+    if j["status"] == "completed":
+        url = j["video_url"]
+        open("magi2.mp4", "wb").write(requests.get(url, timeout=120).content)
+        print("saved magi2.mp4")
+        break
+    if j["status"] == "failed":
+        print("failed:", j.get("error"))
+        break</code></pre>
+  <h3>10.2 Python（图生视频）</h3>
+<pre><code>body = {
+    "model": "magi-2",
+    "prompt": "画面中的四位男士一起向镜头挥手微笑，镜头缓慢推近",
+    "images": ["https://your-bucket.example.com/team.png"],
+    "metadata": {"resolution": "1080p", "duration": 4, "ratio": "16:9", "generate_audio": False},
+}
+r = requests.post(f"{BASE}/v1/videos", headers=HDR, json=body, timeout=60)</code></pre>
+  <h3>10.3 curl（火山原生写法）</h3>
+<pre><code>curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
+  -H "Authorization: Bearer sk-你的令牌" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"magi-2","content":[{"type":"text","text":"夜晚的海边，灯塔光束扫过海面"}],
+       "resolution":"1080p","ratio":"16:9","duration":4,"generate_audio":true}'
+
+curl https://api.xibuchantou.com/api/v3/contents/generations/tasks/{id} \
+  -H "Authorization: Bearer sk-你的令牌"</code></pre>
+</section>
+
+<section id="faq">
+  <h2>11. 常见问题</h2>
+  <ul>
+    <li><b>为什么 <code>GET /v1/models</code> 里看不到 <code>magi-2</code>？</b> 本站按秒计费的任务插件模型（magi-2、Kling、MiniMax-H3、wan3.0 等）都不出现在 <code>/v1/models</code> 列表中，但不影响调用。按模型名 <code>magi-2</code> 直接提交即可；模型与线路价格看模型广场 / 本文档第 1、8 节。</li>
+    <li><b>能指定线路吗？</b> 模型名写 <code>magi-2/kz4</code>（企业中转站，¥0.515/秒）或 <code>magi-2/fz6</code>（AIDC，¥0.54/秒、600 RPM、火山接口）即可固定线路；只写 <code>magi-2</code> 自动路由，默认走最低价的 kz4。</li>
+    <li><b>为什么请求 4 秒成片是 4.24 秒？</b> 实测 4 秒输出 106 帧（25 fps），封装后时长 4.24 秒；计费按请求的 4 秒。</li>
+    <li><b>可以不要声音吗？</b> 可以，<code>metadata.generate_audio: false</code>（实测输出无音轨），价格不变。</li>
+    <li><b>支持 4K / 720p 吗？</b> 不支持，MAGI-2 只有 1080p 输出；写其他分辨率会返回 400。</li>
+    <li><b>支持首尾帧 / 参考音视频吗？</b> 上游支持参考图（1–10 张）、参考视频（最多 5 段）与参考音频（最多 5 段）；本站在 <code>/v1/videos</code> 上实测并文档化的是参考图 <code>images</code> 写法，参考视频 / 音频的字段用法请联系技术支持确认。</li>
+    <li><b>任务一直排队 / 很久没好？</b> 高峰期排队可能超过 10 分钟（历史出现过约 13 分钟）。可继续轮询，或改用 <code>magi-2/fz6</code> 线路重试（会另开一条任务并扣费，请确认原任务已失败或取消再重提）。</li>
+    <li><b>任务失败了会扣费吗？</b> 不会，预扣费用会在失败后退回。</li>
+  </ul>
+</section>
+
+<section id="changelog">
+  <h2>12. 更新记录</h2>
+  <div class="tbl"><table>
+    <tr><th>日期</th><th>内容</th></tr>
+    <tr><td>2026-12-16</td><td>首版。实测：<code>/v1/videos</code> 文生视频（4 秒 1080p 16:9，带音频，约 89 秒完成，扣 ¥2.06）；<code>metadata.ratio: 9:16</code> + <code>generate_audio: false</code>（输出 1080×1920 无音轨）；<code>images</code> 参考图（输出保留参考图人物与 T 恤文字）；火山原生 <code>/api/v3/contents/generations/tasks</code> 文生视频（4 秒成功，<code>content.video_url</code> 可取片）。</td></tr>
+  </table></div>
+</section>
+
+<footer>西枢词元 · MAGI-2 视频生成接口文档 · 更新于 2026-12-16</footer>
+</main>
+</div>
+</body>
+</html>

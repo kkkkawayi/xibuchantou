@@ -1,0 +1,28 @@
+{
+  "slug": "zhongke-yunjie",
+  "name": "中科云阶",
+  "tagline": "面向科研与生产的模型接入层",
+  "colors": {
+    "ink": "#080A11",
+    "panel": "#0D1119",
+    "accent": "#5AA9FF"
+  },
+  "marketing_url": "http://127.0.0.1:8800/brands/zhongke-yunjie/",
+  "logo_data_uri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KPHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjUyIiBoZWlnaHQ9IjUyIiByeD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRTdFQkYzIiBzdHJva2Utd2lkdGg9IjMiLz4KPGxpbmUgeDE9IjMyIiB5MT0iNiIgeDI9IjMyIiB5Mj0iNTgiIHN0cm9rZT0iI0U3RUJGMyIgc3Ryb2tlLXdpZHRoPSIzIi8+CjxnIHN0cm9rZT0iIzVBQTlGRiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgo8bGluZSB4MT0iNDMiIHkxPSIyMCIgeDI9IjUxIiB5Mj0iMjAiLz48bGluZSB4MT0iNDMiIHkxPSIzMiIgeDI9IjUxIiB5Mj0iMzIiLz48bGluZSB4MT0iNDMiIHkxPSI0NCIgeDI9IjUxIiB5Mj0iNDQiLz4KPC9nPjwvc3ZnPg==",
+  "footer_html": "中科云阶 · 示例品牌，用于界面演示 · 京 ICP 备 00000000 号",
+  "notice": "",
+  "about": "",
+  "docs_url": "http://127.0.0.1:8800/brands/zhongke-yunjie/#access",
+  "attribution": true,
+  "demo_watermark": false,
+  "legal_user_agreement": "",
+  "legal_privacy_policy": "",
+  "source_url": "https://example-guoqi.cn/legal/source",
+  "issues_url": "https://example-guoqi.cn/support",
+  "releases_url": "https://example-guoqi.cn/legal/source",
+  "theme": {
+    "accent": "#5AA9FF"
+  },
+  "carousel": [],
+  "wechat": "yun-service-01"
+}

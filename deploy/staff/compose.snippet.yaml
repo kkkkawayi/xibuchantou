@@ -1,0 +1,118 @@
+# =============================================================================
+# 员工运营台（staff）· compose 片段
+#
+# 用法：把下面 services.staff 整块贴进 deploy/compose.yaml 的 services: 之下即可，
+#       网络沿用主 compose 的 relay（172.29.7.0/24），不需要新建网络。
+#
+# 依赖说明（重要）
+# ----------------
+# 容器是 python:3.12-alpine、不许 pip，标准库里没有 PostgreSQL 驱动，
+# 所以查询走 `psql` 子进程。而 apk 装包必须以 root 身份在**构建期**完成：
+# 实测在 `user: 65534:65534` 下执行 `apk add` 会直接失败（ERROR: Unable to open log:
+# Permission denied），因此这里用 build.dockerfile_inline 在镜像里预装
+# postgresql-client，运行期仍是非 root + 只读根文件系统。
+# 如果 compose 版本低于 2.17（不支持 dockerfile_inline），把 dockerfile_inline 的内容
+# 落成 deploy/staff/Dockerfile，改成 build: { context: ./staff, dockerfile: Dockerfile }。
+#
+# 宿主机准备（Linux 生产环境必做；Docker Desktop 上可跳过）
+# --------------------------------------------------------
+#   mkdir -p deploy/data/staff && chown 65534:65534 deploy/data/staff
+# 运营台的 SQLite 要写这个目录；注意它和主库 ./data/postgres 完全隔离。
+#
+# 需要的 .env 变量（前两个项目里已经有了）
+# ---------------------------------------
+#   STAFF_DB_PASSWORD      staff_ro 只读账号口令（gate/db-init.sh 已创建该角色）
+#   STAFF_ADMIN_TOKEN      首次引导建管理员的一次性口令；建完就可以从 .env 删掉
+#   STAFF_PORT             可选，宿主发布端口，默认 3104
+#   QUOTA_PER_UNIT         可选，额度换算，默认 500000（1 元 = 500000 额度）
+#
+# -----------------------------------------------------------------------------
+# 需要你在 deploy/nginx/conf.d/relay.conf 里补的路由（本片段不改 nginx）
+# -----------------------------------------------------------------------------
+# 运营台页面用的是绝对路径（/login、/finance…），挂在子路径下会串，
+# 所以给它一个**独立的 server 块 + 独立端口**最省事：
+#
+#   server {
+#       listen 8090;
+#       server_name _;
+#
+#       add_header X-Content-Type-Options "nosniff" always;
+#       add_header X-Frame-Options "DENY" always;
+#       add_header Referrer-Policy "no-referrer" always;
+#       add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+#
+#       # 登录口单独限速，防口令喷洒
+#       limit_req zone=critical burst=5 nodelay;
+#       limit_conn perip 20;
+#
+#       proxy_http_version 1.1;
+#       proxy_set_header Host              $host;
+#       # 运营台的按 IP 锁定依赖这个头；不传就全部退化成同一个 IP 桶
+#       proxy_set_header X-Real-IP         $remote_addr;
+#       proxy_set_header X-Forwarded-For   $remote_addr;
+#       proxy_set_header X-Forwarded-Proto $scheme;
+#       proxy_set_header Connection        "";
+#
+#       location / {
+#           proxy_pass http://staff:8092;
+#           proxy_read_timeout 60s;
+#       }
+#   }
+#
+# 同时在 compose 的 nginx 服务 ports 里加一行 "8090:8090"。
+# 公网务必只暴露 443（TLS）→ 内网 8090；不要把 3104 发到公网。
+# 如果改用子域名（staff.example.com），直接把上面的 server 块 listen 443 ssl 即可，
+# 应用本身不关心挂在哪个域名下。
+# =============================================================================
+
+services:
+  staff:
+    build:
+      context: ./staff
+      dockerfile_inline: |
+        FROM python:3.12-alpine
+        # psql 客户端：唯一的外部依赖，构建期装好
+        RUN apk add --no-cache postgresql-client
+        WORKDIR /app
+        EXPOSE 8092
+        CMD ["python", "-u", "/app/app.py"]
+    image: relay-enterprise/staff:local
+    restart: unless-stopped
+    # 运行期非 root；apk 已在构建期完成
+    user: "65534:65534"
+    environment:
+      TZ: Asia/Shanghai
+      # 只读账号：能读 users/logs/top_ups/tokens/redemptions/quota_data 与 channels 的非密钥列，
+      # 读不到 channels.key，也不能写任何东西
+      STAFF_DB_DSN: postgres://staff_ro:${STAFF_DB_PASSWORD:?missing STAFF_DB_PASSWORD}@postgres:5432/relay?sslmode=disable
+      STAFF_ADMIN_TOKEN: ${STAFF_ADMIN_TOKEN:?missing STAFF_ADMIN_TOKEN}
+      STAFF_DB_PATH: /data/staff.db
+      SITE_NAME: ${SITE_NAME:-聚合中转站演示}
+      QUOTA_PER_UNIT: ${QUOTA_PER_UNIT:-500000}
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ./staff/app.py:/app/app.py:ro
+      - ./staff/templates.py:/app/templates.py:ro
+      - ./data/staff:/data
+    ports:
+      - "127.0.0.1:${STAFF_PORT:-3104}:8092"
+    depends_on:
+      postgres: { condition: service_healthy }
+      # staff_ro 由 gate-db-init 创建；没它就登录得了但查不了库
+      gate-db-init: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 128m
+    networks: [relay]
+    healthcheck:
+      # 用 python 而不是 wget，省一个二进制依赖
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8092/health',timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }

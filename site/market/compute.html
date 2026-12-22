@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="算力租赁、设备采购与专业咨询一站式服务，提供透明、及时的 GPU 算力行情报价。">
+<title>算力一站式解决方案</title>
+<!-- 算力页（控制台顶栏「算力」→ /#compute，由 relay-console 以 iframe 嵌入）。
+     版式与区块顺序对齐 tokease.cn/compute；配色用本站令牌（亮/暗跟随宿主 postMessage {themeMode}）。
+     报价：/public/compute（monitor 读 dist/compute.json，ops/sync_compute.py 每天同步；后台可设加价与顾问信息）；
+     联系方式：/market/brand.json 的 about_page.contact；咨询表单提交到 /public/compute/lead。 -->
+<style>
+:root {
+  --ink: #1c1f23; --muted: rgba(28, 31, 35, .62); --muted-strong: rgba(28, 31, 35, .8);
+  --bg: #f6f8fc; --line: rgba(28, 31, 35, .08); --card: rgba(255, 255, 255, .78); --card-solid: #fff;
+  --accent: #0064fa; --accent-2: #6a3ac7; --accent-soft: rgba(0, 100, 250, .08); --accent-line: rgba(0, 100, 250, .2);
+  --green: #1f9d55; --green-soft: rgba(59, 179, 70, .1); --price: #0050c8;
+  --shadow: 0 18px 50px rgba(15, 35, 80, .08); --radius-lg: 24px; --radius-md: 16px; --container: 1180px;
+  --grid: rgba(0, 100, 250, .05); color-scheme: light;
+}
+html.dark {
+  --ink: #f9f9f9; --muted: rgba(249, 249, 249, .6); --muted-strong: rgba(249, 249, 249, .8);
+  --bg: #16161a; --line: rgba(255, 255, 255, .08); --card: rgba(38, 39, 45, .82); --card-solid: #232429;
+  --accent: #54a9ff; --accent-2: #a98bf0; --accent-soft: rgba(84, 169, 255, .1); --accent-line: rgba(84, 169, 255, .24);
+  --green: #5dc264; --green-soft: rgba(93, 194, 100, .12); --price: #a9d7ff;
+  --shadow: 0 22px 60px rgba(0, 0, 0, .35); --grid: rgba(255, 255, 255, .035); color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; min-width: 320px; color: var(--ink); line-height: 1.6;
+  background: radial-gradient(circle at 12% 6%, rgba(0, 100, 250, .1), transparent 30%),
+    radial-gradient(circle at 88% 16%, rgba(106, 58, 199, .08), transparent 28%), linear-gradient(180deg, #eef3fd 0%, var(--bg) 40%, var(--bg) 100%);
+  font-family: "Public Sans", Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased; scrollbar-width: thin;
+}
+html.dark body {
+  background: radial-gradient(circle at 12% 6%, rgba(84, 169, 255, .1), transparent 30%),
+    radial-gradient(circle at 88% 16%, rgba(169, 139, 240, .08), transparent 28%), var(--bg);
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .8;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 56px 56px; mask-image: linear-gradient(to bottom, #000, transparent 70%);
+}
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+main { display: flex; flex-direction: column; position: relative; }
+.container { width: min(calc(100% - 40px), var(--container)); margin-inline: auto; }
+.section { position: relative; padding: 76px 0; }
+.eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 16px; color: var(--accent); font-size: 13px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.eyebrow::before { content: ""; width: 26px; height: 2px; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+.site-header { position: sticky; z-index: 50; top: 0; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--card-solid) 80%, transparent); backdrop-filter: blur(18px); }
+.nav { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }
+.brand { display: inline-flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 800; letter-spacing: .02em; cursor: pointer; }
+.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 8px 22px rgba(0, 100, 250, .22); font-weight: 900; }
+.nav-links { display: flex; align-items: center; gap: 28px; color: var(--muted-strong); font-size: 14px; }
+.nav-links a { transition: color .2s ease; }
+.nav-links a:hover { color: var(--accent); }
+.nav-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border: 1px solid var(--accent-line); border-radius: 999px; color: var(--accent); background: var(--accent-soft); font-weight: 750; cursor: pointer; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 22px; border: 1px solid transparent; border-radius: 14px; cursor: pointer; font-weight: 800; transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease, background .2s ease; }
+.button:hover { transform: translateY(-2px); }
+.button:active { transform: scale(.97); }
+.button-primary { color: #fff; background: linear-gradient(135deg, var(--accent), #3d8bff); box-shadow: 0 14px 32px rgba(0, 100, 250, .22); }
+html.dark .button-primary { color: #0b1a2e; background: linear-gradient(135deg, var(--accent), #9fd0ff); }
+.button-secondary { border-color: var(--line); color: var(--ink); background: var(--card); }
+.button-secondary:hover { border-color: var(--accent-line); background: var(--accent-soft); }
+
+.contact { order: 1; padding-top: 54px; }
+.hero { order: 2; overflow: hidden; padding: 62px 0 50px; }
+#services { order: 3; }
+#pricing { order: 4; }
+
+.contact-shell { position: relative; border: 1px solid var(--line); border-radius: var(--radius-lg); background: radial-gradient(circle at 10% 8%, var(--accent-soft), transparent 36%), var(--card); box-shadow: var(--shadow); overflow: hidden; backdrop-filter: blur(12px); }
+.contact-content { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(235px, .65fr) 150px; align-items: center; gap: 30px; padding: 28px 30px; }
+.contact-intro .eyebrow { margin-bottom: 9px; }
+.contact-content h2 { max-width: 640px; margin: 0; font-size: clamp(28px, 3vw, 39px); line-height: 1.12; letter-spacing: -.03em; }
+.contact-intro > p:not(.eyebrow) { max-width: 590px; margin: 10px 0 0; color: var(--muted-strong); font-size: 13px; line-height: 1.65; }
+.contact-highlights { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 9px; }
+.contact-highlight { display: inline-flex; align-items: center; gap: 6px; color: var(--green); font-size: 12px; font-weight: 750; }
+.contact-highlight::before, .hero-meta span::before { content: "✓"; color: var(--green); font-weight: 900; }
+.contact-detail-title { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; }
+.contact-detail-title strong { font-size: 15px; }
+.contact-detail-title span { color: var(--green); font-size: 11px; font-weight: 750; }
+.contact-methods { display: grid; gap: 7px; }
+.contact-method { display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 2px 0; transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
+.contact-method:active { transform: scale(.985); }
+.method-icon { display: grid; flex: 0 0 auto; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--accent); background: var(--accent-soft); font-size: 15px; }
+.method-label { display: block; color: var(--muted); font-size: 11px; line-height: 1.3; }
+.method-value { display: block; font-size: 14px; font-weight: 800; line-height: 1.45; }
+.contact-actions { display: grid; grid-template-columns: 1.2fr .8fr; gap: 7px; margin-top: 10px; }
+.contact-actions .button { min-height: 39px; padding: 0 10px; border-radius: 10px; font-size: 12px; }
+.copy-status { min-height: 14px; margin: 4px 2px 0; color: var(--green); font-size: 11px; }
+.qr-side { display: grid; place-items: center; }
+.qr-card { width: min(100%, 140px); text-align: center; }
+.qr-card img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; border-radius: 10px; background: #fff; padding: 6px; border: 1px solid var(--line); }
+.qr-card h3 { margin: 6px 0 0; font-size: 13px; line-height: 1.35; }
+.qr-card p { margin: 0; color: var(--muted); font-size: 10px; }
+.scan-chip { display: inline-flex; margin-top: 2px; color: var(--green); font-size: 10px; font-weight: 800; }
+@media (hover: hover) and (pointer: fine) { .contact-method:hover { transform: translateY(-1px); } }
+
+.hero::after { content: ""; position: absolute; z-index: -1; top: 12%; left: 54%; width: 620px; aspect-ratio: 1; border: 1px solid var(--accent-line); border-radius: 50%; background: radial-gradient(circle, var(--accent-soft), transparent 64%); opacity: .7; transform: translateX(-10%); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(340px, .72fr); align-items: center; gap: 52px; }
+.hero-badge { display: inline-flex; align-items: center; gap: 9px; padding: 7px 12px; border: 1px solid rgba(59, 179, 70, .25); border-radius: 999px; color: var(--green); background: var(--green-soft); font-size: 13px; font-weight: 750; }
+.hero-badge .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 5px var(--green-soft), 0 0 14px rgba(59, 179, 70, .6); animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px transparent, 0 0 18px rgba(59, 179, 70, .3); } }
+h1 { max-width: 800px; margin: 22px 0; font-size: clamp(44px, 5.7vw, 72px); line-height: 1.06; letter-spacing: -.045em; font-weight: 900; }
+h1 b { font-weight: inherit; }
+h1 span { color: transparent; background: linear-gradient(100deg, var(--accent) 8%, #3d8bff 50%, var(--accent-2) 96%); -webkit-background-clip: text; background-clip: text; }
+.hero-copy { max-width: 650px; margin: 0; color: var(--muted-strong); font-size: clamp(16px, 1.6vw, 19px); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 34px; color: var(--muted); font-size: 13px; }
+.hero-meta span { display: inline-flex; align-items: center; gap: 8px; }
+.hero-card { position: relative; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--shadow); overflow: hidden; backdrop-filter: blur(12px); }
+.hero-card::before { content: ""; position: absolute; top: -80px; right: -60px; width: 220px; height: 220px; border-radius: 50%; background: var(--accent-soft); filter: blur(4px); }
+.card-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.card-label { color: var(--muted); font-size: 13px; }
+.update-chip { padding: 6px 10px; border-radius: 999px; color: var(--green); background: var(--green-soft); font-size: 12px; font-weight: 800; }
+.card-date { position: relative; margin: 12px 0 3px; font-size: 25px; font-weight: 900; letter-spacing: -.02em; }
+.card-sub { position: relative; margin: 0; color: var(--muted); font-size: 13px; }
+.stat-grid { position: relative; display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 20px; }
+.stat { min-height: 96px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--card-solid) 60%, transparent); }
+.stat-icon { color: var(--accent); font-size: 19px; }
+.stat strong { display: block; margin-top: 9px; font-size: 17px; }
+.stat small { color: var(--muted); }
+.price-preview { position: relative; display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-top: 12px; padding: 14px; border: 1px solid var(--accent-line); border-radius: 16px; background: linear-gradient(90deg, var(--accent-soft), rgba(106, 58, 199, .06)); }
+.price-preview small { color: var(--muted); }
+.price-preview strong { display: block; margin-top: 3px; font-size: 23px; letter-spacing: -.02em; }
+.price-preview strong em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--muted); }
+.price-preview b { color: var(--accent); font-size: 13px; }
+.feature-strip { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+.feature { padding: 13px 16px; border: 1px solid var(--line); border-radius: 15px; color: var(--muted-strong); background: var(--card); text-align: center; font-size: 14px; font-weight: 700; }
+.feature span { margin-right: 7px; color: var(--accent); }
+
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 28px; margin-bottom: 24px; }
+.section-heading h2 { max-width: 760px; margin: 0; font-size: clamp(32px, 4.2vw, 52px); line-height: 1.14; letter-spacing: -.035em; }
+.section-heading > p { max-width: 460px; margin: 0; color: var(--muted); }
+.service-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.service-card { min-height: 215px; padding: 25px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); transition: transform .2s ease, border-color .2s ease; }
+.service-card:hover { transform: translateY(-3px); border-color: var(--accent-line); }
+.service-number { color: var(--accent); opacity: .7; font-size: 12px; font-weight: 900; letter-spacing: .12em; }
+.service-card h3 { margin: 46px 0 8px; font-size: 20px; }
+.service-card p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.pricing-update { display: flex; justify-content: flex-end; margin: -8px 0 12px; color: var(--muted); font-size: 13px; }
+.pricing-update strong { margin-right: 7px; color: var(--green); }
+.pricing-grid { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .82fr); align-items: start; gap: 16px; }
+.pricing-card { border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); overflow: hidden; }
+.pricing-card-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--card-solid) 50%, transparent); }
+.pricing-card-header h3 { margin: 0; font-size: 18px; }
+.pricing-card-header span { color: var(--muted); font-size: 12px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th { color: var(--muted); background: var(--accent-soft); font-size: 12px; letter-spacing: .06em; font-weight: 700; }
+td { color: var(--muted-strong); font-size: 14px; }
+tbody tr { transition: background .18s ease; }
+tbody tr:hover { background: var(--accent-soft); }
+tbody tr:last-child td { border-bottom: 0; }
+.gpu-name { color: var(--ink); font-weight: 850; }
+.memory-pill { display: inline-flex; padding: 2px 7px; border: 1px solid var(--accent-line); border-radius: 999px; color: var(--accent); background: var(--accent-soft); font-size: 12px; font-weight: 800; }
+.price { color: var(--price); font-size: 15px; font-weight: 900; }
+.recommended { display: inline-flex; margin-left: 8px; padding: 2px 7px; border-radius: 999px; color: #fff; background: var(--green); font-size: 10px; font-weight: 900; vertical-align: 2px; }
+.table-footer { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 12px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 14px; color: var(--muted); background: var(--card); font-size: 13px; }
+.table-footer a { color: var(--accent); font-weight: 800; cursor: pointer; }
+.empty-row td { text-align: center; color: var(--muted); padding: 28px; }
+
+footer { padding: 34px 0 44px; color: var(--muted); font-size: 13px; }
+.footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-top: 28px; border-top: 1px solid var(--line); }
+.footer-links { display: flex; gap: 18px; }
+.footer-links a:hover { color: var(--accent); }
+.mobile-bar { display: none; }
+
+/* 咨询表单（弹层） */
+.modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(22, 22, 26, .6); animation: fade .15s ease-out; }
+@keyframes fade { from { opacity: 0; } }
+.modal-card { width: min(100%, 480px); max-height: calc(100vh - 32px); overflow: auto; padding: 24px; border: 1px solid var(--line); border-radius: 20px; background: var(--card-solid); box-shadow: 0 30px 80px rgba(0, 0, 0, .3); }
+.modal-head { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.modal-head h3 { margin: 0; font-size: 20px; }
+.modal-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.modal-x { width: 32px; height: 32px; border: 0; border-radius: 10px; background: var(--accent-soft); cursor: pointer; font-size: 18px; line-height: 1; }
+.field { display: grid; gap: 6px; margin-top: 14px; font-size: 13px; font-weight: 650; }
+.field em { color: #e5484d; font-style: normal; }
+.field input, .field select, .field textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--accent-soft) 40%, var(--card-solid)); font-weight: 400; outline: none; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field textarea { min-height: 96px; resize: vertical; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-msg { min-height: 18px; margin-top: 10px; font-size: 13px; color: #e5484d; }
+.form-msg.ok { color: var(--green); }
+.modal-card .button { width: 100%; margin-top: 6px; }
+.done { text-align: center; padding: 18px 0 6px; }
+.done b { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; color: #fff; background: var(--green); font-size: 28px; }
+.toast { position: fixed; left: 50%; bottom: 90px; z-index: 120; transform: translateX(-50%); padding: 8px 14px; border-radius: 10px; color: #fff; background: rgba(22, 22, 26, .88); font-size: 13px; }
+
+@media (max-width: 980px) {
+  .nav-links { display: none; }
+  .hero-grid { grid-template-columns: 1fr; gap: 44px; }
+  .hero-card { max-width: 650px; }
+  .feature-strip, .service-grid { grid-template-columns: repeat(2, 1fr); }
+  .section-heading { align-items: start; flex-direction: column; }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .contact-content { grid-template-columns: minmax(0, 1fr) 145px; gap: 18px 24px; }
+  .contact-intro { grid-column: 1; grid-row: 1; }
+  .contact-details { grid-column: 1; grid-row: 2; }
+  .qr-side { grid-column: 2; grid-row: 1 / 3; }
+}
+@media (max-width: 720px) {
+  .container { width: min(calc(100% - 32px), var(--container)); }
+  .section { padding: 56px 0; }
+  .site-header { position: relative; }
+  .nav-cta { padding: 0 14px; }
+  .hero { padding-top: 42px; }
+  .contact { padding-top: 24px; }
+  h1 { font-size: clamp(40px, 13vw, 62px); }
+  .hero-copy { font-size: 16px; }
+  .hero-actions .button { flex: 1 1 160px; }
+  .hero-meta { gap: 11px 18px; }
+  .hero-card { padding: 20px; border-radius: 22px; }
+  .feature { padding: 14px 10px; font-size: 13px; }
+  .pricing-update { justify-content: flex-start; margin-top: 0; }
+  .table-wrap { overflow: visible; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tbody { padding: 8px 14px 14px; }
+  tbody tr { margin-top: 10px; padding: 8px 15px; border: 1px solid var(--line); border-radius: 14px; background: color-mix(in srgb, var(--card-solid) 60%, transparent); }
+  td { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 0; border: 0; white-space: normal; text-align: right; }
+  td::before { content: attr(data-label); color: var(--muted); font-size: 12px; font-weight: 700; text-align: left; }
+  .empty-row td::before { content: none; }
+  .table-footer { align-items: flex-start; flex-direction: column; padding: 17px 18px; }
+  .service-grid { grid-template-columns: 1fr; }
+  .service-card { min-height: auto; }
+  .service-card h3 { margin-top: 28px; }
+  .contact-content { display: block; padding: 20px 18px; }
+  .contact-content h2 { font-size: clamp(26px, 8vw, 36px); }
+  .contact-lower { display: grid; grid-template-columns: 1fr; gap: 14px; margin-top: 14px; }
+  .contact-details, .qr-side { grid-column: auto; grid-row: auto; }
+  .contact-methods { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .contact-actions { display: flex; }
+  .contact-actions .button { flex: 1 1 auto; }
+  .qr-side { place-items: start; }
+  .qr-card { display: grid; grid-template-columns: 92px 1fr; grid-template-rows: auto auto auto; align-items: center; column-gap: 12px; width: min(100%, 290px); text-align: left; }
+  .qr-card img { grid-column: 1; grid-row: 1 / 4; }
+  .qr-card h3 { grid-column: 2; grid-row: 1; margin: 0; }
+  .qr-card p { grid-column: 2; grid-row: 2; }
+  .scan-chip { grid-column: 2; grid-row: 3; }
+  .footer-inner { align-items: flex-start; flex-direction: column; }
+  footer { padding-bottom: 90px; }
+  .mobile-bar { position: fixed; z-index: 70; right: 12px; bottom: 12px; left: 12px; display: grid; grid-template-columns: 1fr 1.35fr; gap: 9px; padding: 9px; border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--card-solid) 92%, transparent); box-shadow: 0 18px 50px rgba(0, 0, 0, .18); backdrop-filter: blur(16px); }
+  .mobile-bar .button { min-height: 46px; padding: 0 13px; border-radius: 11px; font-size: 14px; }
+}
+@media (min-width: 721px) { .contact-lower { display: contents; } .contact-details { grid-column: 2; } .qr-side { grid-column: 3; } }
+@media (min-width: 721px) and (max-width: 980px) { .contact-details { grid-column: 1; } .qr-side { grid-column: 2; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 3px; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container nav">
+    <a class="brand" data-top aria-label="回到顶部"><span class="brand-mark" aria-hidden="true">算</span><span data-t="brandName">算力服务</span></a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#contact" data-t>联系我们</a><a href="#solution" data-t>解决方案</a><a href="#services" data-t>服务优势</a><a href="#pricing" data-t>最新报价</a>
+    </nav>
+    <a class="nav-cta" data-form data-t>获取方案</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero section" id="solution">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-badge"><span class="pulse"></span><span data-t>专业算力服务 · 稳定交付</span></div>
+          <h1><b data-t>算力</b><span data-t>一站式</span><br><b data-t>解决方案</b></h1>
+          <p class="hero-copy" data-t>从 GPU 算力租赁到整机设备采购，按需匹配配置、周期与预算。价格透明、响应迅速，为 AI 训练、推理与创新业务提供可靠支撑。</p>
+          <div class="hero-actions">
+            <a class="button button-primary" data-form><span data-t>填写咨询表单</span><span aria-hidden="true">↗</span></a>
+            <a class="button button-secondary" href="#pricing"><span data-t>查看今日报价</span><span aria-hidden="true">↓</span></a>
+          </div>
+          <div class="hero-meta" aria-label="服务特点"><span data-t>灵活租赁</span><span data-t>设备采购</span><span data-t>专业选型</span><span data-t>快速响应</span></div>
+        </div>
+        <aside class="hero-card" aria-label="报价更新时间与服务概览">
+          <div class="card-top"><span class="card-label" data-t>最新行情报价</span><span class="update-chip" id="update-chip" data-t>今日已更新</span></div>
+          <div class="card-date" id="card-date">—</div>
+          <p class="card-sub" data-t>实时行情会有波动，最终价格以顾问确认为准</p>
+          <div class="stat-grid">
+            <div class="stat"><span class="stat-icon">◈</span><strong id="rental-count">—</strong><small data-t>租赁配置</small></div>
+            <div class="stat"><span class="stat-icon">▦</span><strong id="device-count">—</strong><small data-t>设备选择</small></div>
+          </div>
+          <div class="price-preview"><div><small data-t>八卡整机租赁低至</small><strong id="lowest">—</strong></div><b data-t>行情透明</b></div>
+        </aside>
+      </div>
+      <div class="feature-strip" aria-label="核心优势">
+        <div class="feature"><span>●</span><b data-t>高性能算力</b></div><div class="feature"><span>●</span><b data-t>灵活配置</b></div>
+        <div class="feature"><span>●</span><b data-t>价格透明</b></div><div class="feature"><span>●</span><b data-t>专业支持</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="pricing">
+    <div class="container">
+      <div class="section-heading">
+        <div><p class="eyebrow">Pricing</p><h2 data-t>算力租赁 &amp; 设备行情报价单</h2></div>
+        <p data-t>覆盖主流 NVIDIA 与国产算力配置。可根据训练规模、推理并发和项目周期，为您匹配更合适的方案。</p>
+      </div>
+      <div class="pricing-update"><strong>●</strong><span id="pricing-date">—</span></div>
+      <div class="pricing-grid">
+        <section class="pricing-card" aria-labelledby="rental-title">
+          <div class="pricing-card-header"><h3 id="rental-title" data-t>算力租赁报价</h3><span id="rental-sub"></span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th data-t>型号</th><th data-t>显存</th><th data-t>规格</th><th data-t>价格（元/月）</th></tr></thead>
+            <tbody id="rental-body"><tr class="empty-row"><td colspan="4" data-t>报价加载中…</td></tr></tbody>
+          </table></div>
+        </section>
+        <section class="pricing-card" aria-labelledby="device-title">
+          <div class="pricing-card-header"><h3 id="device-title" data-t>设备采购报价</h3><span id="device-sub"></span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th data-t>型号</th><th data-t>显存</th><th data-t>规格</th><th data-t>价格（元）</th></tr></thead>
+            <tbody id="device-body"><tr class="empty-row"><td colspan="4" data-t>报价加载中…</td></tr></tbody>
+          </table></div>
+        </section>
+      </div>
+      <div class="table-footer"><span data-t>注：市场行情实时变化，页面报价仅供参考，实际价格与库存请联系顾问确认。</span><a href="#contact"><span data-t>联系顾问</span> →</a></div>
+    </div>
+  </section>
+
+  <section class="section" id="services">
+    <div class="container">
+      <div class="section-heading">
+        <div><p class="eyebrow">Why us</p><h2 data-t>不止提供算力，更提供可落地的方案</h2></div>
+        <p data-t>从需求沟通、配置选择到资源交付，全程由专业顾问协助，让采购更简单、项目更高效。</p>
+      </div>
+      <div class="service-grid">
+        <article class="service-card"><div class="service-number">01 / PERFORMANCE</div><h3 data-t>高性能资源</h3><p data-t>主流 GPU 型号与优质设备，满足训练、微调、推理等多种 AI 场景。</p></article>
+        <article class="service-card"><div class="service-number">02 / FLEXIBILITY</div><h3 data-t>灵活租赁</h3><p data-t>多种显存、配置与周期可选，可根据业务节奏快速调整算力规模。</p></article>
+        <article class="service-card"><div class="service-number">03 / TRANSPARENCY</div><h3 data-t>价格透明</h3><p data-t>持续更新市场行情，报价结构清晰，帮助您更准确地规划项目预算。</p></article>
+        <article class="service-card"><div class="service-number">04 / SUPPORT</div><h3 data-t>专业服务</h3><p data-t>专属顾问快速响应，从算力选型到交付使用，为项目稳定运行护航。</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact section" id="contact">
+    <div class="container">
+      <div class="contact-shell"><div class="contact-content">
+        <div class="contact-intro">
+          <p class="eyebrow">Contact</p>
+          <h2 data-t>告诉我们您的需求，获取专属算力方案</h2>
+          <p data-t>短期算力租赁、长期资源规划或整机采购，均可快速匹配配置、库存与实时价格。</p>
+          <div class="contact-highlights" aria-label="咨询服务内容"><span class="contact-highlight" data-t>实时库存</span><span class="contact-highlight" data-t>配置建议</span><span class="contact-highlight" data-t>项目报价</span></div>
+        </div>
+        <div class="contact-lower">
+          <div class="contact-details">
+            <div class="contact-detail-title"><strong data-t>直接联系顾问</strong><span data-t>快速响应</span></div>
+            <div class="contact-methods">
+              <a class="contact-method" id="tel-link" href="#contact"><span class="method-icon" aria-hidden="true">☎</span><span><span class="method-label" data-t>联系电话</span><span class="method-value" id="phone-text">—</span></span></a>
+              <div class="contact-method" id="advisor-row"><span class="method-icon" aria-hidden="true">人</span><span><span class="method-label" data-t>算力顾问</span><span class="method-value" id="advisor-text">—</span></span></div>
+            </div>
+            <div class="contact-actions">
+              <a class="button button-primary" data-form><span data-t>填写咨询表单</span><span aria-hidden="true">↗</span></a>
+              <button class="button button-secondary" type="button" id="copy-phone" data-t>复制电话</button>
+            </div>
+            <p class="copy-status" id="copy-status" aria-live="polite"></p>
+          </div>
+          <div class="qr-side" id="qr-side">
+            <div class="qr-card"><img id="qr-img" alt="客服二维码"><h3 data-t>扫码添加客服</h3><p id="qr-caption" data-t>获取实时库存、报价与配置建议</p><span class="scan-chip" data-t>微信扫码咨询</span></div>
+          </div>
+        </div>
+      </div></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="container footer-inner"><div id="footer-text">© 2026</div><div class="footer-links"><a href="#pricing" data-t>最新报价</a><a href="#contact" data-t>联系客服</a></div></div></footer>
+<div class="mobile-bar" aria-label="快捷联系"><a class="button button-secondary" id="mobile-tel" href="#contact" data-t>电话咨询</a><a class="button button-primary" data-form data-t>获取方案</a></div>
+
+<div class="modal" id="lead-modal" role="dialog" aria-modal="true" aria-labelledby="lead-title" hidden>
+  <form class="modal-card" id="lead-form" novalidate>
+    <div class="modal-head"><div><h3 id="lead-title" data-t>获取专属算力方案</h3><p data-t>留下联系方式，算力顾问会尽快与您联系。</p></div><button class="modal-x" type="button" data-close aria-label="关闭">×</button></div>
+    <div id="lead-fields">
+      <label class="field"><span><span data-t>称呼</span> <em>*</em></span><input name="name" maxlength="40" autocomplete="name" required></label>
+      <label class="field"><span><span data-t>联系电话</span> <em>*</em></span><input name="phone" maxlength="30" inputmode="tel" autocomplete="tel" required></label>
+      <label class="field"><span data-t>公司 / 单位</span><input name="company" maxlength="80" autocomplete="organization"></label>
+      <label class="field"><span data-t>需求类型</span><select name="kind"><option value="rental" data-t>算力租赁</option><option value="device" data-t>设备采购</option><option value="plan" data-t>方案咨询</option></select></label>
+      <label class="field"><span data-t>需求描述</span><textarea name="message" maxlength="1000" placeholder="例如：8 卡 H20 141G，租期 6 个月，用于大模型推理"></textarea></label>
+      <label class="hp" aria-hidden="true">website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <p class="form-msg" id="form-msg" role="alert"></p>
+      <button class="button button-primary" type="submit" id="lead-submit" data-t>提交咨询</button>
+    </div>
+    <div class="done" id="lead-done" hidden><b>✓</b><h3 data-t>提交成功</h3><p class="card-sub" data-t>顾问会在工作时间内尽快联系您。</p><button class="button button-secondary" type="button" data-close data-t>完成</button></div>
+  </form>
+</div>
+<script src="/market/compute.js"></script>
+</body>
+</html>

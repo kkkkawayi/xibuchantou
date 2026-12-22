@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中科云阶｜企业模型出口</title>
+<meta name="description" content="把通义千问、DeepSeek 等模型收敛为一个企业级 API 出口。按部门计量，按项目开票，对话正文不留存。">
+<meta name="theme-color" content="#080A11">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../../site/shared/base.css">
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="mark" href="#top" aria-label="中科云阶，回到页面顶部">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+        <path d="M3 20.5h4.5v-5H12v-5h4.5v-5" stroke="currentColor" stroke-width="1.3"/>
+        <path d="M16.5 5.5H21" stroke="var(--accent)" stroke-width="1.3"/>
+      </svg>
+      <span>中科云阶</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="#models">模型</a>
+      <a href="#billing">计量</a>
+      <a href="#access">接入</a>
+      <a href="#price">价格</a>
+      <a href="#compliance">合规</a>
+    </nav>
+    <a class="console" href="#access">控制台</a>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-copy">
+      <h1 class="hero-title" id="hero-title">把模型收敛成<br class="mb">一个出口<br>把成本拆到<br class="mb">每个部门</h1>
+      <p class="hero-lede">通义千问、DeepSeek 等通用模型统一接入，按部门计量、按项目开票，对话正文不留存。</p>
+      <div class="hero-actions">
+        <a class="btn btn-solid" href="#access">申请测试 Key</a>
+        <a class="btn btn-line" href="#models">查看模型目录</a>
+      </div>    </div>
+
+    <div class="curve">
+      <div class="wrap curve-meta">
+        <p>近 24 小时 token 吞吐<span class="meta-unit">tokens / 秒</span></p>
+        <p class="meta-peak">峰值 <strong>61,200</strong></p>
+      </div>
+      <svg class="curve-svg" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <g stroke="rgba(255,255,255,0.045)" stroke-width="1" vector-effect="non-scaling-stroke">
+          <path d="M0 95H1440"/>
+          <path d="M360 0V170M720 0V170M1080 0V170"/>
+        </g>
+        <path d="M0 170H1440" stroke="rgba(255,255,255,0.12)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <g stroke="rgba(255,255,255,0.16)" stroke-width="1" vector-effect="non-scaling-stroke">
+          <path d="M0 170v6"/><path d="M48 170v3"/><path d="M96 170v3"/><path d="M144 170v3"/><path d="M192 170v3"/><path d="M240 170v6"/><path d="M288 170v3"/><path d="M336 170v3"/><path d="M384 170v3"/><path d="M432 170v3"/><path d="M480 170v6"/><path d="M528 170v3"/><path d="M576 170v3"/><path d="M624 170v3"/><path d="M672 170v3"/><path d="M720 170v6"/><path d="M768 170v3"/><path d="M816 170v3"/><path d="M864 170v3"/><path d="M912 170v3"/><path d="M960 170v6"/><path d="M1008 170v3"/><path d="M1056 170v3"/><path d="M1104 170v3"/><path d="M1152 170v3"/><path d="M1200 170v6"/><path d="M1248 170v3"/><path d="M1296 170v3"/><path d="M1344 170v3"/><path d="M1392 170v3"/><path d="M1440 170v6"/>
+        </g>
+        <path d="M893.8 20.2V170" stroke="rgba(90,169,255,0.16)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+        <path class="curve-line" d="M0 149.9L49.7 154.8L99.3 157.5L149 159.3L198.6 160.8L248.3 158.3L297.9 146.2L347.6 127L397.2 106L446.9 86.9L496.6 69.3L546.2 55.1L595.9 60.8L645.5 93.3L695.2 82.2L744.8 59.8L794.5 40.7L844.1 26.6L893.8 20.2L943.4 35.5L993.1 56.4L1042.8 71.4L1092.4 87.8L1142.1 74.5L1191.7 86.5L1241.4 102.2L1291 117.7L1340.7 132.8L1390.3 144.2L1440 147.4" fill="none" stroke="var(--accent)" stroke-width="1" vector-effect="non-scaling-stroke" pathLength="1"/>
+        <circle cx="893.8" cy="20.2" r="2.4" fill="var(--accent)"/>
+      </svg>
+      <div class="curve-axis" aria-hidden="true">
+        <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" aria-label="平台指标">
+    <div class="wrap band-inner">
+      <div class="stat">
+        <p class="stat-value">12</p>
+        <p class="stat-label">接入模型</p>
+      </div>
+      <div class="stat">
+        <p class="stat-value stat-text">华北 / 华东</p>
+        <p class="stat-label">可用区</p>
+      </div>
+      <div class="stat">
+        <p class="stat-value">99.95%</p>
+        <p class="stat-label">近一年可用性</p>
+      </div>
+      <div class="stat">
+        <p class="stat-value"><span class="accent">0</span> 字节</p>
+        <p class="stat-label">正文留存</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="models" aria-labelledby="models-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="models-title">模型目录</h2>
+        <p class="sec-note">统一 OpenAI 兼容接口</p>
+      </div>
+      <table class="tbl models">
+        <caption class="sr-only">可用模型、上下文长度、价格与适用场景</caption>
+        <thead>
+          <tr>
+            <th scope="col">模型</th>
+            <th scope="col" class="num">上下文</th>
+            <th scope="col" class="num">输入</th>
+            <th scope="col" class="num">输出</th>
+            <th scope="col">适用</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">qwen-max</th>
+            <td class="num" data-label="上下文">131k</td>
+            <td class="num" data-label="输入">2.4</td>
+            <td class="num" data-label="输出">9.6</td>
+            <td class="use" data-label="适用">复杂推理、长文档</td>
+          </tr>
+          <tr>
+            <th scope="row">qwen-plus</th>
+            <td class="num" data-label="上下文">131k</td>
+            <td class="num" data-label="输入">0.8</td>
+            <td class="num" data-label="输出">2.0</td>
+            <td class="use" data-label="适用">通用生产负载</td>
+          </tr>
+          <tr>
+            <th scope="row">qwen-flash</th>
+            <td class="num" data-label="上下文">131k</td>
+            <td class="num" data-label="输入">0.15</td>
+            <td class="num" data-label="输出">0.6</td>
+            <td class="use" data-label="适用">高并发、低时延</td>
+          </tr>
+          <tr>
+            <th scope="row">deepseek-chat</th>
+            <td class="num" data-label="上下文">128k</td>
+            <td class="num" data-label="输入">2.0</td>
+            <td class="num" data-label="输出">8.0</td>
+            <td class="use" data-label="适用">通用对话、写作</td>
+          </tr>
+          <tr>
+            <th scope="row">deepseek-reasoner</th>
+            <td class="num" data-label="上下文">128k</td>
+            <td class="num" data-label="输入">4.0</td>
+            <td class="num" data-label="输出">16.0</td>
+            <td class="use" data-label="适用">数学、代码、多步推理</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="tbl-note">单位：元 / 百万 token。上表为界面演示价，签约价格以正式价目表为准。</p>
+    </div>
+  </section>
+
+  <section class="section" id="billing" aria-labelledby="billing-title">
+    <div class="wrap split">
+      <div class="split-main">
+        <div class="sec-head">
+          <h2 id="billing-title">计量</h2>
+          <p class="sec-note">归属在请求发出时确定</p>
+        </div>
+        <p class="lead">一个部门一个出口，一个项目一把 Key。<br>用量与账单共用一套账本，事后无需归集。</p>
+        <ul class="facts">
+          <li>
+            <strong>Key 绑定部门与项目</strong>
+            <span>Key 创建时即固定归属，账单直接落在对应项目上。</span>
+          </li>
+          <li>
+            <strong>预扣与结算同请求完成</strong>
+            <span>请求开始预扣余额，结束按实际 token 结算，账目即时对齐。</span>
+          </li>
+          <li>
+            <strong>余额按账户共享</strong>
+            <span>部门与项目共用账户余额，不设互不相通的子钱包。</span>
+          </li>
+          <li>
+            <strong>并发透支被挡住</strong>
+            <span>并发请求的预扣总额不得超过可用余额，超出部分直接拒绝。</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="split-side">
+        <div class="ledger" role="group" aria-label="成本归属示例">
+          <div class="ledger-head">
+            <span>成本归属</span>
+            <span>示例</span>
+          </div>
+          <table class="ledger-tbl">
+            <caption class="sr-only">部门、项目、Key 与账单的归属示例</caption>
+            <tbody>
+              <tr>
+                <th scope="row">部门</th>
+                <td>数据平台部<span class="sub">成本中心 D-114</span></td>
+              </tr>
+              <tr>
+                <th scope="row">项目</th>
+                <td>知识检索增强<span class="sub">编号 P-0925</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Key</th>
+                <td>固定绑定部门与项目<span class="sub">key_7f3c…（可随时轮换）</span></td>
+              </tr>
+              <tr>
+                <th scope="row">账单</th>
+                <td>按项目归集，按月汇总到部门<span class="sub">支持逐请求对账</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="access" aria-labelledby="access-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="access-title">接入</h2>
+        <p class="sec-note">OpenAI 兼容，替换 base URL 即可</p>
+      </div>
+      <div class="split access-split">
+        <div class="split-main">
+          <ul class="endpoints">
+            <li>
+              <div class="ep-main"><span class="method">POST</span><code>/v1/chat/completions</code></div>
+              <p class="ep-desc">对话，支持流式</p>
+            </li>
+            <li>
+              <div class="ep-main"><span class="method">POST</span><code>/v1/embeddings</code></div>
+              <p class="ep-desc">向量化</p>
+            </li>
+            <li>
+              <div class="ep-main"><span class="method">GET</span><code>/v1/models</code></div>
+              <p class="ep-desc">模型清单</p>
+            </li>
+          </ul>
+          <p class="small">既有 OpenAI SDK 只需替换 base URL 与 Key，调用代码保持不变。</p>
+        </div>
+
+        <div class="split-side">
+          <div class="code">
+            <div class="code-head">
+              <span>curl</span>
+              <span>POST /v1/chat/completions</span>
+            </div>
+            <pre><code>curl https://api.yunjie.example/v1/chat/completions \
+  -H "Authorization: Bearer $YUNJIE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-reasoner",
+    "messages": [
+      {"role": "user", "content": "列出风险条款"}
+    ],
+    "stream": true
+  }'</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="price" aria-labelledby="price-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="price-title">价格</h2>
+        <p class="sec-note">三种结算方式</p>
+      </div>
+      <table class="tbl price">
+        <caption class="sr-only">标准、部门与专属三种结算方式</caption>
+        <thead>
+          <tr>
+            <th scope="col">方式</th>
+            <th scope="col">结算</th>
+            <th scope="col">发票</th>
+            <th scope="col">适合</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">标准</th>
+            <td data-label="结算">按量预充</td>
+            <td data-label="发票">按月汇总，开普票</td>
+            <td data-label="适合">试点项目、小规模验证</td>
+          </tr>
+          <tr>
+            <th scope="row">部门</th>
+            <td data-label="结算">月结后付</td>
+            <td data-label="发票">按部门拆分，开增值税专票</td>
+            <td data-label="适合">多个部门共用一个出口</td>
+          </tr>
+          <tr>
+            <th scope="row">专属</th>
+            <td data-label="结算">年度合同</td>
+            <td data-label="发票">项目合同 + 分期开票</td>
+            <td data-label="适合">独占算力、专线接入</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="compliance" aria-labelledby="compliance-title">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 id="compliance-title">合规与安全</h2>
+        <p class="sec-note">正文零留存，且可被验证</p>
+      </div>
+      <dl class="rules">
+        <div>
+          <dt>上游合法</dt>
+          <dd>只用境内已备案模型（阿里云百炼、DeepSeek 官方），不经账号池、不转售境外接口。</dd>
+        </div>
+        <div>
+          <dt>不存正文</dt>
+          <dd>提示词与回复不落库、不写日志；只记录 token 数与账务字段。</dd>
+        </div>
+        <div>
+          <dt>可被验证</dt>
+          <dd>提供金丝雀验证脚本，客户可自行复跑，核对正文零留存。</dd>
+        </div>
+        <div>
+          <dt>审计留痕</dt>
+          <dd>管理动作写哈希链审计表，防篡改，不含任何对话内容。</dd>
+        </div>
+        <div>
+          <dt>备案齐备</dt>
+          <dd>ICP 备案、公安联网备案、生成式 AI 服务登记、等保二级。</dd>
+        </div>
+        <div>
+          <dt>按法留存</dt>
+          <dd>访问日志（IP、时间、状态码）依法留存六个月，受监管要求约束，不含正文。</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <p class="foot-name">中科云阶</p>
+        <p>示例品牌，用于界面演示。本站不提供真实服务。</p>
+      </div>
+      <p class="foot-icp">京 ICP 备 00000000 号 · 京公网安备 00000000000000 号</p>
+    </div>
+    <p class="foot-credit"><a href="https://github.com/QuantumNous/new-api">Frontend design and development by New API contributors.</a></p>
+  </div>
+</footer>
+
+</body>
+</html>

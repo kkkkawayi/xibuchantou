@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型广场</title>
+<link rel="stylesheet" href="/market/market.css">
+<script>
+  // 先按系统明暗上色，避免白屏闪一下；控制台随后会 postMessage 实际主题
+  try { if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("dark"); } catch (e) {}
+</script>
+</head>
+<body>
+<main id="view"></main>
+<footer class="foot">
+  <div class="wrap">
+    <div><span data-brand-name></span><span data-icp></span></div>
+    <div class="links">
+      <a href="/user-agreement" target="_top" data-nav data-i18n="用户协议">用户协议</a>
+      <a href="/privacy-policy" target="_top" data-nav data-i18n="隐私政策">隐私政策</a>
+      <a href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener">Frontend design and development by New API contributors.</a>
+    </div>
+  </div>
+</footer>
+<div class="toast" id="toast" hidden></div>
+<script src="/market/market.js" defer></script>
+</body>
+</html>

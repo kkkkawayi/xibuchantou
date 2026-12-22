@@ -1,0 +1,29 @@
+{
+  "slug": "huachen-yunwang",
+  "name": "华宸云网",
+  "tagline": "企业的模型出口",
+  "colors": {
+    "ink": "#14120F",
+    "paper": "#FAFAF7",
+    "accent": "#1F3A5F",
+    "seal": "#A8332A"
+  },
+  "marketing_url": "http://127.0.0.1:8800/brands/huachen-yunwang/",
+  "logo_data_uri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KPHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjUyIiBoZWlnaHQ9IjUyIiByeD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTQxMjBGIiBzdHJva2Utd2lkdGg9IjMiLz4KPGxpbmUgeDE9IjMyIiB5MT0iNiIgeDI9IjMyIiB5Mj0iNTgiIHN0cm9rZT0iIzE0MTIwRiIgc3Ryb2tlLXdpZHRoPSIzIi8+CjxnIHN0cm9rZT0iIzFGM0E1RiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgo8bGluZSB4MT0iNDMiIHkxPSIyMCIgeDI9IjUxIiB5Mj0iMjAiLz48bGluZSB4MT0iNDMiIHkxPSIzMiIgeDI9IjUxIiB5Mj0iMzIiLz48bGluZSB4MT0iNDMiIHkxPSI0NCIgeDI9IjUxIiB5Mj0iNDQiLz4KPC9nPjwvc3ZnPg==",
+  "footer_html": "华宸云网 · 示例品牌，用于界面演示 · 京 ICP 备 00000000 号",
+  "notice": "",
+  "about": "",
+  "docs_url": "http://127.0.0.1:8800/brands/huachen-yunwang/#access",
+  "attribution": true,
+  "demo_watermark": false,
+  "legal_user_agreement": "",
+  "legal_privacy_policy": "",
+  "source_url": "https://example-guoqi.cn/legal/source",
+  "issues_url": "https://example-guoqi.cn/support",
+  "releases_url": "https://example-guoqi.cn/legal/source",
+  "theme": {
+    "accent": "#1F3A5F"
+  },
+  "carousel": [],
+  "wechat": "yun-service-01"
+}

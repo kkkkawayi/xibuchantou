@@ -1,0 +1,10 @@
+{
+  "_comment": "上游线路的实测能力限制（定价表看不出来，或定价表仍残留了不支持的档位）。sync_upstream.py 读它（同时自动解析上游 card_display.labels 里的「暂无2k / 无4k」等）：某线路不支持某分辨率时，①按秒视频在首页目录/详情中隐藏该档并显示限制标签；②计费表达式里该档按灵鲸实际回退线路（fallback_route 指定，否则按支持该档的最便宜线路）单价收，免得按低价收、被灵鲸静默换线按高价扣。2026-11-18 实测：Seedance 2.0/fp2 请求 4k → 上游 400「4K is not supported for Seedance models」→ 灵鲸换到 hs16 出片。2026-12-05 线上实测（task 723）：MiniMax-H3/qy2 请求 2K → qy2 与 qy 均报 400「resolution: unsupported value \\\"2k\\\"; this deployment supports \\\"768p\\\"」→ 灵鲸静默换到 hx5 出片并按 hx5 计费（成本 ¥0.44/秒、实扣 ¥2.20）。",
+  "unsupported_resolutions": {
+    "Seedance 2.0": {"fp2": ["2160p"]},
+    "MiniMax-H3": {"qy2": ["1440p"], "qy": ["1440p"]}
+  },
+  "fallback_route": {
+    "MiniMax-H3": {"1440p": "hx5"}
+  }
+}

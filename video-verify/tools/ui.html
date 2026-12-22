@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频 API 指纹验证</title>
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#16181d;--ink2:#5b616e;--line:#e3e1db;--acc:#1f4fd1;--ok:#137a3e;--bad:#b42318;--warn:#a15c07;--chip:#eef1f8;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#121316;--panel:#1b1d22;--ink:#e9eaee;--ink2:#9aa1ae;--line:#2c2f37;--acc:#7da2ff;--ok:#4cc38a;--bad:#ff7a6b;--warn:#f2b45a;--chip:#252a36}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+header{padding:28px 16px 8px;max-width:1080px;margin:0 auto}h1{margin:0;font-size:22px;letter-spacing:.5px}header p{margin:4px 0 0;color:var(--ink2)}
+nav{max-width:1080px;margin:12px auto 0;padding:0 16px;display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--ink2);padding:10px 12px;font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{max-width:1080px;margin:0 auto;padding:16px}section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--ink2);margin:8px 0 4px}input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.btn{margin-top:12px;padding:9px 16px;border-radius:7px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:inherit;cursor:pointer}.btn.ghost{background:none;color:var(--acc)}
+.btn:disabled{opacity:.5;cursor:wait}
+.verdict{display:inline-block;font-weight:700;font-size:18px;padding:4px 12px;border-radius:7px;letter-spacing:.5px}
+.v-GENUINE{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.v-CONSISTENT{background:var(--chip);color:var(--ink)}
+.v-MISMATCH,.v-FORGED,.v-TAMPERED,.v-INVALID{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.v-SUSPECT{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink2);font-weight:500}
+.scroll{overflow-x:auto}.scroll td:nth-child(-n+3),.scroll th{white-space:nowrap}.mono{font-family:var(--mono);font-size:12px;word-break:break-all}
+.pass{color:var(--ok)}.fail{color:var(--bad)}.info{color:var(--ink2)}
+.chip{display:inline-block;background:var(--chip);border-radius:5px;padding:1px 7px;margin:2px 4px 2px 0;font-size:12px}
+.note{color:var(--ink2);font-size:12px}pre{white-space:pre-wrap;font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px;max-height:340px;overflow:auto}
+ol li,ul li{margin:4px 0}h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:14px 0 6px}
+</style>
+</head>
+<body>
+<header><h1>视频 API 指纹验证</h1><p>按 API Key / 视频文件判断真实来源：哪家厂商、哪一代、哪一档（Seedance 2.5 / 2.0 / fast / mini …），并识别常见中转站造假。</p></header>
+<nav id="tabs">
+ <button data-t="key" class="on">按 Key 验证</button><button data-t="file">视频文件鉴定</button>
+ <button data-t="lab">造假实验</button><button data-t="tk">Tokease 实测</button><button data-t="doc">方法说明</button>
+</nav>
+<main>
+<section id="key" class="on">
+ <div class="card"><h2>第一步 · 免费探测（不出片、不扣费）</h2>
+  <div class="row"><div><label>中转站地址</label><input id="k_base" value="https://tokease.com"></div>
+  <div><label>API Key（只在本机内存使用）</label><input id="k_key" type="password" placeholder="sk-..."></div>
+  <div><label>要探测的模型（逗号分隔，留空=全部 Seedance）</label><input id="k_models" placeholder="seedance2.5,seedance2.0-mini"></div></div>
+  <button class="btn" id="b_probe">开始探测</button>
+  <p class="note">做法：识别站点框架与视频模型列表；给每个模型发“首帧图片不可下载”的必失败请求，看报错是火山方舟原生格式还是二次封装，并抓异步失败里泄露的上游模型 ID。⚠ 若某渠道会丢掉首帧图片照常文生视频，这一步可能产生一次最低价扣费（Tokease 实测没有这种渠道）；余额不足时请求会在中转站计费层被拦，看不到上游信息。</p>
+  <div id="probe_out"></div></div>
+ <div class="card"><h2>第二步 · 付费实测（出一条最便宜的视频做全套判定）</h2>
+  <div class="row"><div><label>中转站里的模型名</label><input id="v_model" value="seedance2.5"></div>
+  <div><label>对方宣称的真实型号</label><select id="v_claim"><option>seedance-2.5</option><option>seedance-2.0</option><option>seedance-2.0-fast</option><option>seedance-2.0-mini</option></select></div>
+  <div><label>分辨率</label><select id="v_res"><option>480p</option><option>720p</option><option>1080p</option></select></div>
+  <div><label>时长（秒）</label><input id="v_dur" type="number" value="4" min="4" max="30"></div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="v_ok" style="width:auto">我知道这会真实扣费（480p/4s 的 2.5 约 ¥3）</label>
+  <button class="btn" id="b_verify">出片并鉴定</button><div id="verify_out"></div></div>
+</section>
+<section id="file">
+ <div class="card"><h2>上传一条视频</h2>
+  <input type="file" id="f_file" accept="video/mp4,video/quicktime">
+  <div class="row"><div><label>宣称型号（可空）</label><select id="f_model"><option value="">不声明，只识别</option><option>seedance-2.5</option><option>seedance-2.0</option><option>seedance-2.0-fast</option><option>seedance-2.0-mini</option></select></div>
+  <div><label>分辨率</label><select id="f_res"><option value="">—</option><option>480p</option><option>720p</option><option>1080p</option><option>4k</option></select></div>
+  <div><label>宽高比</label><select id="f_ratio"><option>16:9</option><option>9:16</option><option>1:1</option><option>4:3</option><option>3:4</option><option>21:9</option></select></div>
+  <div><label>时长（秒）</label><input id="f_dur" type="number" placeholder="4"></div></div>
+  <button class="btn" id="b_file">鉴定</button><div id="file_out"></div></div>
+</section>
+<section id="lab"><div class="card"><h2>自造假测试：检出矩阵</h2><p class="note">用真实正品出片做出各种造假产物，再跑同一套判定。G* 是正品对照组（测误报），F* 是造假。</p><div id="lab_out" class="scroll"></div></div></section>
+<section id="tk"><div class="card"><h2>Tokease 实测证据</h2><div id="tk_out"></div></div></section>
+<section id="doc"><div class="card">
+ <h2>六层指纹（从强到弱）</h2>
+ <ol>
+ <li><b>密码学层 · C2PA 签名清单</b>：BytePlus / 火山方舟出片在 MP4 顶层 uuid 盒内嵌 C2PA 清单，写着 <span class="mono">model_name</span>、<span class="mono">log_id</span>、生成时间，由 <i>Byteplus Pte. Ltd.</i> / <i>北京火山引擎科技有限公司</i> 的 GlobalSign 组织证书签名，并对整份视频做 SHA-256 绑定。这是唯一能“官方背书”的指纹：换型号看得见，改内容哈希对不上，伪造签不出来。</li>
+ <li><b>规格层</b>：官方像素表（480p 16:9：2.5 = 854×480，2.0 全系 = 864×496）、帧数 = 24×秒+1、位深（2.5 的 1080p 和 2.0 的 4K 是 10bit）、默认有声。</li>
+ <li><b>编码器层</b>：x264 参数写在码流 SEI 里：2.5 是 crf=11 / me=hex / subme=2；2.0 / fast / mini 是 crf=20 / me=dia / subme=1；1.5 pro 是 Baseline + Lavf57 + 44.1kHz。fast 与 mini 在编码层完全相同，只能靠清单区分。</li>
+ <li><b>能力层</b>：只有 2.5 能出 16–30s、mov（yuv444p+PCM）、>15 个参考素材；只有 2.0 能出 4K。</li>
+ <li><b>协议/计费层</b>：Ark 报错的请求 ID 格式；usage.completion_tokens 必须等于 宽×高×帧数/1024。</li>
+ <li><b>画面层</b>：循环/冻结/慢放/补帧/静音轨。原生分辨率估计（抓超分）在压缩后不可靠，只作参考。</li>
+ </ol>
+ <h2>结论等级</h2>
+ <p><span class="verdict v-GENUINE">GENUINE</span> 官方签名+内容未改+型号一致　<span class="verdict v-MISMATCH">MISMATCH</span> 型号/参数与宣称不符　<span class="verdict v-TAMPERED">TAMPERED</span> 正品清单但内容被改　<span class="verdict v-FORGED">FORGED</span> 伪造/篡改清单　<span class="verdict v-SUSPECT">SUSPECT</span> 无密码学证据且有矛盾　<span class="verdict v-CONSISTENT">CONSISTENT</span> 无矛盾但无法证明</p>
+</div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#tabs button,section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');if(b.dataset.t==='lab')loadLab();if(b.dataset.t==='tk')loadTk();});
+function report(r){
+ if(r.error) return `<pre>${esc(JSON.stringify(r,null,1))}</pre>`;
+ const top=(r.identified||[])[0]||{};
+ let h=`<div style="margin-top:14px"><span class="verdict v-${r.verdict}">${r.verdict}</span>　识别为 <b>${esc(top.model||'未知')}</b> <span class="note">${esc(top.basis||'')}</span></div>`;
+ const k=r.key||{};
+ h+=`<p>${[k.dims,k.codec,k.pix_fmt,k.fps+'fps',k.frames+'帧',k.encoder,(k.audio?k.audio.codec+' '+k.audio.sample_rate+'Hz':'无音轨')].map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</p>`;
+ if(k.c2pa) h+=`<p class="note">C2PA：${esc(k.c2pa.verdict)} · ${esc(k.c2pa.model_name||'')} · ${esc(k.c2pa.signer||'')} · ${esc(k.c2pa.time||'')} ${esc(k.c2pa.note||'')}</p>`;
+ if(r.api) h+=`<p class="note">接口：任务 ${esc(r.api.task_id)}，耗时 ${esc(r.api.latency_s)}s，响应 model=${esc(r.api.resp_model)}</p>`;
+ h+=`<div class="scroll"><table><tr><th>层</th><th>检查</th><th>结果</th><th>细节</th></tr>`+(r.checks||[]).map(c=>`<tr><td>${esc(c.layer)}</td><td class="mono">${esc(c.id)}</td><td class="${c.result}">${{pass:'通过',fail:'不通过',info:'参考'}[c.result]}</td><td>${esc(c.detail)}</td></tr>`).join('')+`</table></div>`;
+ if((r.identified||[]).length>1) h+=`<h3>候选排名</h3>`+r.identified.map(x=>`<span class="chip">${esc(x.model)} ${x.score}</span>`).join('');
+ return h;
+}
+async function post(url,body,headers){const r=await fetch(url,{method:'POST',body,headers});return r.json();}
+$('#b_probe').onclick=async e=>{e.target.disabled=true;$('#probe_out').innerHTML='<p class="note">探测中（每个模型最多等 60 秒异步结果）…</p>';
+ try{const r=await post('/api/probe',JSON.stringify({base:$('#k_base').value,key:$('#k_key').value,models:$('#k_models').value}),{'Content-Type':'application/json'});
+ if(r.error){$('#probe_out').innerHTML=`<pre>${esc(r.error)}</pre>`;return}
+ let h=`<p>平台：<b>${esc(r.platform?.system_name||'?')}</b> <span class="chip">new-api ${esc(r.platform?.new_api_version||'?')}</span> 视频模型 ${r.video_models?.length||0} 个</p>`;
+ h+=`<p>${(r.video_models||[]).map(m=>`<span class="chip">${esc(m.id)} · ${esc((m.endpoints||[]).join('/'))}</span>`).join('')}</p>`;
+ h+=`<div class="scroll"><table><tr><th>模型</th><th>判断</th><th>泄露的上游模型</th><th>原文</th></tr>`+(r.error_probes||[]).map(p=>`<tr><td>${esc(p.model)}</td><td><b>${esc(p.error_class)}</b><br><span class="note">${esc(p.error_note)}</span>${p.accepted_invalid_image?'<br><span class="fail">坏图片也被受理（非直连方舟的迹象）</span>':''}</td><td class="mono">${esc(p.upstream_model_leak||'')}</td><td class="mono">${esc((p.async_error||p.create_body||'').slice(0,300))}</td></tr>`).join('')+`</table></div>`;
+ $('#probe_out').innerHTML=h;}finally{e.target.disabled=false}};
+$('#b_verify').onclick=async e=>{if(!$('#v_ok').checked){alert('请先勾选扣费确认');return}e.target.disabled=true;$('#verify_out').innerHTML='<p class="note">出片中，通常 1–4 分钟…</p>';
+ try{const r=await post('/api/verify-key',JSON.stringify({base:$('#k_base').value,key:$('#k_key').value,model:$('#v_model').value,claim:$('#v_claim').value,resolution:$('#v_res').value,duration:+$('#v_dur').value,confirm:true}),{'Content-Type':'application/json'});$('#verify_out').innerHTML=report(r);}finally{e.target.disabled=false}};
+$('#b_file').onclick=async e=>{const f=$('#f_file').files[0];if(!f){alert('先选文件');return}e.target.disabled=true;$('#file_out').innerHTML='<p class="note">分析中…</p>';
+ const claim={model:$('#f_model').value,resolution:$('#f_res').value,ratio:$('#f_ratio').value,duration:$('#f_dur').value};
+ try{const r=await post('/api/analyze',f,{'X-Claim':JSON.stringify(claim),'Content-Type':'application/octet-stream'});$('#file_out').innerHTML=report(r);}finally{e.target.disabled=false}};
+async function loadLab(){const m=await (await fetch('/api/matrix')).json();const ok=m.filter(x=>x.correct).length;
+ $('#lab_out').innerHTML=`<p>正确 <b>${ok}/${m.length}</b></p><table><tr><th>ID</th><th>手段</th><th>宣称</th><th>结论</th><th></th><th>触发的检查</th></tr>`+m.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.name)}<br><span class="note">${esc(x.note)}</span></td><td class="mono">${esc(x.claim.model)} ${esc(x.claim.resolution)} ${esc(x.claim.duration)}s</td><td><span class="verdict v-${x.verdict}" style="font-size:12px">${esc(x.verdict)}</span></td><td class="${x.correct?'pass':'fail'}">${x.correct?'✓':'✗'}</td><td class="mono">${esc(x.failed_checks.join(' · '))}</td></tr>`).join('')+'</table>';}
+async function loadTk(){const d=await (await fetch('/api/evidence')).json();if(!d.samples){$('#tk_out').innerHTML='无数据';return}
+ $('#tk_out').innerHTML=`<div class="scroll"><table><tr><th>站内模型名</th><th>结论</th><th>C2PA 型号 / 签名方</th><th>响应 model 字段</th><th>任务ID（站内 → 视频URL里）</th><th>渠道折扣</th><th>耗时</th><th>tokens 上报/计算</th></tr>`+d.samples.map(s=>`<tr><td>${esc(s.relay_model)}</td><td><span class="verdict v-${s.verdict}" style="font-size:12px">${esc(s.verdict)}</span></td><td class="mono">${esc(s.c2pa_model)}<br>${esc(s.c2pa_signer)}</td><td class="mono">${esc(s.resp_model_field)}</td><td class="mono">${esc(s.relay_task_id)}<br>→ ${esc(s.upstream_task_id_in_url||'（URL 里是 Ark 请求号）')}</td><td>${esc(s.channel_discount_pct)}%</td><td>${esc(s.latency_s)}s</td><td>${esc(s.usage_tokens)} / ${Math.round(s.usage_calc)}</td></tr>`).join('')+`</table></div>`+(d.probes||[]).map(p=>`<h3>${esc(p.file)}</h3><pre>${esc(p.text)}</pre>`).join('');}
+</script>
+</body></html>

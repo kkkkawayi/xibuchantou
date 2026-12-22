@@ -1,0 +1,18 @@
+# 生产叠加文件：对外只开 80/443，证书从宿主 /etc/letsencrypt 只读挂进来。
+# 一般不用手敲，tools/enable_https.sh 会带上它：
+#   docker compose -f compose.yaml -f compose.prod.yaml --profile edge up -d
+#
+# 说明：
+# - 仍用 bridge 网络（上游走容器名）。Linux 上端口发布走 iptables DNAT，客户端源 IP 会保留，
+#   按 IP 限流有效；只有 Docker Desktop(macOS) 才会把源地址 NAT 成网关地址。
+# - 8088/8089/8090 不再对外发布（!override 整体替换端口表），公网只剩 80/443。
+# - HTTP_PUBLIC_PORT/HTTPS_PUBLIC_PORT 只在本机预演时改成高位端口，服务器上保持 80/443。
+services:
+  nginx:
+    ports: !override
+      - "${HTTP_PUBLIC_PORT:-80}:80"
+      - "${HTTPS_PUBLIC_PORT:-443}:443"
+      - "8443:443"   # 备案过渡期保留的兼容入口（旧链接仍可用）
+    volumes:
+      - ${LETSENCRYPT_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+      - ./nginx/acme:/srv/acme:ro

@@ -1,0 +1,8 @@
+# 服务器上用：直接装入本机交叉编译好的二进制，不在 1 核 1G 的机器上跑 Go 编译。
+# 二进制在本机交叉编译：CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=vendor -trimpath -ldflags="-s -w" -o bin/gate-linux-amd64 .
+# 根证书：上游转接（upshim.go）要连 HTTPS，构建前在服务器上 cp /etc/ssl/certs/ca-certificates.crt bin/
+FROM scratch
+COPY bin/gate-linux-amd64 /gate
+COPY bin/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+USER 65534:65534
+ENTRYPOINT ["/gate"]

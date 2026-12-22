@@ -1,0 +1,14 @@
+[
+  {
+    "name": "mock-upstream",
+    "type": 1,
+    "key": "sk-mock-upstream-not-a-real-key",
+    "base_url": "http://mock-upstream:18181",
+    "models": "mock-chat",
+    "group": "default",
+    "model_mapping": "",
+    "status": 1,
+    "priority": 0,
+    "weight": 0
+  }
+]

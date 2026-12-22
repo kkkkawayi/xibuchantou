@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型广场</title>
+<script>
+  // 先按系统明暗上色，避免白屏闪一下；控制台随后会 postMessage 实际主题。记下骨架出现的时刻，market.js 据此至少保留约 700ms 骨架。
+  window.__mkT0 = (window.performance && performance.now) ? performance.now() : 0;
+  try { if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.classList.add("dark"); } catch (e) {}
+</script>
+<style>
+  /* 首屏关键样式：CSS/JS 还没到时也能立刻画出页面形状（横幅 + 左侧筛选 + 卡片网格骨架，上面有滑动亮光） */
+  :root { --mk-fill-0: rgba(46, 50, 56, .05); --mk-fill-1: rgba(46, 50, 56, .09); --mk-fill-2: rgba(46, 50, 56, .13); color-scheme: light; }
+  html.dark { --mk-fill-0: rgba(255, 255, 255, .12); --mk-fill-1: rgba(255, 255, 255, .16); --mk-fill-2: rgba(255, 255, 255, .2); color-scheme: dark; }
+  html, body { margin: 0; }
+  body { background: #fff; color: #1c1f23; font: 14px/1.5 Lato, "Helvetica Neue", Arial, Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  html.dark body { background: #16161a; color: #f9f9f9; }
+  .mk-page-bg { background: linear-gradient(#e8f0fe, #fff, #f8f9fa); }
+  html.dark .mk-page-bg { background: linear-gradient(rgba(99, 102, 241, .1) 0%, transparent 50%, rgba(20, 184, 166, .08) 100%); }
+  .sk { width: 100%; animation: sk-enter 180ms ease-out both; }
+  .sk-hero { position: relative; width: 100%; aspect-ratio: 6.4 / 1; background: #111827; overflow: hidden; }
+  .sk-hero-dots { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 999px; background: rgba(255, 255, 255, .62); box-shadow: 0 8px 22px rgba(15, 23, 42, .14); }
+  .sk-hero-dots i { width: 12px; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, .4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .42), 0 2px 7px rgba(15, 23, 42, .12); }
+  .sk-hero-dots i.on { width: 32px; background: #f59e0b; box-shadow: 0 2px 8px rgba(245, 158, 11, .45); }
+  .sk-layout { display: flex; gap: 16px; padding: 24px 16px 0; }
+  .sk-side { width: 300px; min-width: 300px; padding: 16px; box-sizing: border-box; }
+  .sk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .sk-tools { display: grid; gap: 8px; margin-bottom: 20px; }
+  .sk-filter + .sk-filter { margin-top: 16px; }
+  .sk-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .sk-content { flex: 1; min-width: 0; padding: 8px; }
+  .sk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+  .sk-card { min-width: 0; min-height: 278px; padding: 18px; box-sizing: border-box; overflow: hidden; border: 1px solid rgba(59, 130, 246, .1); border-radius: 10px; background: rgba(255, 255, 255, .62); }
+  html.dark .sk-card { border-color: rgba(255, 255, 255, .08); background: #35363c; }
+  .sk-card-head { display: flex; align-items: flex-start; gap: 12px; }
+  .sk-card-title { display: grid; flex: 1; min-width: 0; gap: 8px; padding-top: 2px; }
+  .sk-price { display: grid; gap: 8px; margin-top: 18px; padding: 12px; border: 1px solid rgba(59, 130, 246, .1); border-radius: 8px; background: rgba(255, 255, 255, .42); }
+  html.dark .sk-price { border-color: rgba(255, 255, 255, .08); background: rgba(255, 255, 255, .035); }
+  .sk-row { display: grid; grid-template-columns: .75fr 1fr 1fr .65fr; gap: 8px; }
+  .sk-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; }
+  /* 与 Semi Skeleton 同一套：background-size 400% 100%，1.4s ease 无限，background-position 100% → 0 */
+  /* 与 tokease home-model-skeleton-block 同一套：蓝灰底 + ::after 白色亮条从左扫到右（1.55s ease-in-out） */
+  .sk-b { position: relative; display: block; overflow: hidden; border-radius: 6px; background: rgba(100, 116, 139, .13); }
+  .sk-b::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .72), transparent); animation: sk-shimmer 1.55s ease-in-out infinite; }
+  html.dark .sk-b { background: rgba(148, 163, 184, .16); }
+  html.dark .sk-b::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .09), transparent); }
+  @keyframes sk-shimmer { 100% { transform: translateX(100%); } }
+  .sk-l-sm { width: 34%; height: 12px; } .sk-l-md { width: 62%; height: 15px; } .sk-l-lg { width: 78%; height: 20px; }
+  .sk-in { width: 100%; height: 32px; border-radius: 8px; }
+  .sk-pill { width: 70px; height: 30px; border-radius: 8px; } .sk-pill:nth-child(2n) { width: 88px; }
+  .sk-av { width: 42px; height: 42px; flex: none; border-radius: 9px; } .sk-ic { width: 28px; height: 28px; flex: none; border-radius: 7px; }
+  .sk-cell { width: 100%; height: 12px; } .sk-tag { width: 72px; height: 24px; border-radius: 999px; } .sk-det { width: 30px; height: 24px; border-radius: 7px; }
+  @keyframes skeleton-loading { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+  @keyframes sk-enter { from { opacity: 0; } to { opacity: 1; } }
+  @media (max-width: 767px) {
+    .sk-hero { aspect-ratio: auto; height: 360px; }
+    .sk-layout { flex-direction: column; padding-top: 24px; }
+    .sk-side { width: 100%; min-width: 100%; padding: 0 0 4px; }
+    .sk-content { padding: 0; }
+    .sk-grid { grid-template-columns: minmax(0, 1fr); }
+    .sk-card { min-height: 260px; } .sk-card:nth-child(n + 5) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sk, .sk-b::after { animation: none; } }
+  .foot { display: none; }   /* market.css 到了再显示页脚，避免无样式闪一下 */
+</style>
+</head>
+<body>
+<main id="view" class="mk-page-bg">
+  <div class="sk" id="sk" role="status" aria-live="polite" aria-busy="true">
+    <span class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">加载中...</span>
+    <div class="sk-hero" aria-hidden="true"><span class="sk-hero-dots"><i class="on"></i><i></i><i></i><i></i></span></div>
+    <div class="sk-layout" aria-hidden="true">
+      <aside class="sk-side">
+        <div class="sk-head"><span class="sk-b sk-l-md"></span><span class="sk-b sk-det"></span></div>
+        <div class="sk-tools"><span class="sk-b sk-in"></span><span class="sk-b sk-in"></span></div>
+        <div class="sk-filter"><span class="sk-b sk-l-sm"></span><div class="sk-pills"><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span></div></div>
+        <div class="sk-filter"><span class="sk-b sk-l-sm"></span><div class="sk-pills"><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span></div></div>
+        <div class="sk-filter"><span class="sk-b sk-l-sm"></span><div class="sk-pills"><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span><span class="sk-b sk-pill"></span></div></div>
+      </aside>
+      <div class="sk-content"><div class="sk-grid" id="sk-grid"></div></div>
+    </div>
+  </div>
+  <script>
+    // 卡片骨架 9 张（手机只显示 4 张），用脚本复制以免 HTML 过长
+    (function () {
+      var row = '<div class="sk-row"><span class="sk-b sk-cell"></span><span class="sk-b sk-cell"></span><span class="sk-b sk-cell"></span><span class="sk-b sk-cell"></span></div>';
+      var card = '<div class="sk-card"><div class="sk-card-head"><span class="sk-b sk-av"></span><div class="sk-card-title"><span class="sk-b sk-l-lg"></span><span class="sk-b sk-l-md"></span></div><span class="sk-b sk-ic"></span></div>' +
+        '<div class="sk-price">' + row + row + row + '</div><div class="sk-foot"><span class="sk-b sk-tag"></span><span class="sk-b sk-det"></span></div></div>';
+      var html = ""; for (var i = 0; i < 9; i++) html += card;
+      document.getElementById("sk-grid").innerHTML = html;
+      // 骨架画出来后通知控制台：它可以撤掉自己顶栏下方的首屏骨架了（两层骨架形状一致，切换不跳）
+      var ready = function () { try { window.parent.postMessage({ relayMarketReady: 1 }, "*"); } catch (e) {} };
+      if (window.requestAnimationFrame) requestAnimationFrame(function () { requestAnimationFrame(ready); }); else ready();
+    })();
+  </script>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <span>© <span data-year></span> <span data-brand-name></span></span><span data-icp-wrap hidden><span class="sep">|</span><span data-icp></span></span>
+    <span class="links"><span class="sep" data-legal-sep hidden>|</span><a href="/libtv" target="_blank" rel="noopener" data-i18n="LibTV 一键接入">LibTV 一键接入</a><a href="/user-agreement" target="_top" data-nav data-i18n="用户协议">用户协议</a><a href="/privacy-policy" target="_top" data-nav data-i18n="隐私政策">隐私政策</a></span>
+    <a class="gh" href="https://github.com/QuantumNous/new-api" target="_blank" rel="noopener" title="Frontend design and development by New API contributors." aria-label="Frontend design and development by New API contributors."><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></a>
+    <span class="attrib">Frontend design and development by New API contributors.</span>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<!-- 样式表放在骨架之后：不阻塞上面内联骨架的首次绘制 -->
+<link rel="stylesheet" href="/market/market.css">
+<script src="/market/market.js" defer></script>
+</body>
+</html>

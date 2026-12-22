@@ -1,0 +1,541 @@
+# 聚合中转站企业测试 · 本地/演示栈
+#
+# 本机：docker compose up -d
+# 生产：docker compose --profile edge up -d   （再加 nginx，对外 80/443）
+#
+# 原则：
+#   - new-api / postgres / redis 一律只绑 127.0.0.1 或干脆不发布端口，公网只能经 nginx。
+#   - 所有密钥来自同目录 .env（gen-env.sh 生成，权限 600）。
+#   - 镜像锁 digest，不用 latest。
+
+name: relay-enterprise
+
+services:
+  new-api:
+    image: calciumion/new-api:v1.0.0-rc.46
+    restart: unless-stopped
+    # --log-dir 传空串 = 关闭文件日志，只留 stdout 交 docker 轮转（正文零留存的第一道闸）
+    command: ["--log-dir", ""]
+    ports:
+      - "127.0.0.1:${NEWAPI_PORT:-3000}:3000"
+    volumes:
+      - ./data/new-api:/data
+    environment:
+      TZ: Asia/Shanghai
+      SQL_DSN: postgresql://relay:${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD}@postgres:5432/relay
+      SQL_MAX_IDLE_CONNS: "10"
+      SQL_MAX_OPEN_CONNS: "40"
+      REDIS_CONN_STRING: redis://:${REDIS_PASSWORD:?missing REDIS_PASSWORD}@redis:6379
+      # 渠道/令牌内存缓存的刷新周期（秒）。默认 60：新建渠道后最长 1 分钟内会报「无可用渠道」，装机现场很像故障
+      SYNC_FREQUENCY: "${SYNC_FREQUENCY:-15}"
+      SESSION_SECRET: ${SESSION_SECRET:?missing SESSION_SECRET}
+      CRYPTO_SECRET: ${CRYPTO_SECRET:?missing CRYPTO_SECRET}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      # 只信任反代网段，防伪造 X-Forwarded-For 绕过按 IP 限流
+      TRUSTED_PROXIES: ${RELAY_SUBNET:-172.29.7.0/24}
+      DEFAULT_LANGUAGE: zh-CN
+      # 自报版本号：不暴露上游精确 rc 版本，避免被比对安全公告挑 N-day
+      VERSION: ${PUBLIC_VERSION:-ca-5.2.1}
+      # 零留存相关：调试日志会打印完整 request body，必须关
+      DEBUG: "false"
+      ERROR_LOG_ENABLED: "false"
+      # 对账要即时入账，关掉批量延迟落库
+      BATCH_UPDATE_ENABLED: "false"
+      GENERATE_DEFAULT_TOKEN: "true"
+      STREAMING_TIMEOUT: "300"
+      # 官方 Dockerfile 没有 USER，这里强制非 root；/data 需要可写
+      NODE_NAME: ${NODE_NAME:-relay-1}
+      # 同一账号的活跃会话上限。脚本/运维工具反复登录会把配额吃满，
+      # 吃满后连正确密码都登不进去（AUTH_SESSION_LIMIT），所以给足余量。
+      USER_SESSION_ACTIVE_LIMIT: "${USER_SESSION_ACTIVE_LIMIT:-100}"
+      USER_SESSION_ISSUANCE_LIMIT: "${USER_SESSION_ISSUANCE_LIMIT:-500}"
+      CRITICAL_RATE_LIMIT_ENABLED: "true"
+      CRITICAL_RATE_LIMIT: ${CRITICAL_RATE_LIMIT:-20}
+      CRITICAL_RATE_LIMIT_DURATION: "1200"
+      GLOBAL_API_RATE_LIMIT_ENABLED: "true"
+      GLOBAL_API_RATE_LIMIT: ${GLOBAL_API_RATE_LIMIT:-360}
+      GLOBAL_API_RATE_LIMIT_DURATION: "180"
+      GLOBAL_WEB_RATE_LIMIT: "120"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_started }
+    # 容器加固：只读根、丢全部 capability、禁止提权
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/logs
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: ["ALL"]
+    mem_limit: ${NEWAPI_MEM_LIMIT:-768m}
+    # CPU 配额：没有配额时 new-api rc.46 的 system_monitor 读不到容器 cgroup cpu.max（= max）→ 回退读宿主机 /proc/stat，
+    # 宿主机其它进程（备份、编译等）把 2 核打满 15 秒就会触发 system_cpu_overloaded 拒绝客户请求（2026-12-16 踩过）。
+    # 给配额后按容器自身用量算（>90% 配额持续 15s 才判过载）。
+    cpus: ${NEWAPI_CPUS:-1.5}
+    networks: [relay]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/api/status | grep -q '\"success\":\\s*true' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    logging: &logging
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_DB: relay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD}
+    # 关掉语句日志，避免任何正文经由 SQL 日志落盘
+    command:
+      - postgres
+      - -c
+      - shared_buffers=96MB
+      - -c
+      - max_connections=80
+      - -c
+      - work_mem=4MB
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_duration_statement=-1
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    mem_limit: ${POSTGRES_MEM_LIMIT:-320m}
+    networks: [relay]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?missing REDIS_PASSWORD}", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    mem_limit: ${REDIS_MEM_LIMIT:-96m}
+    networks: [relay]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASSWORD ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    logging: *logging
+
+  # 一次性任务：建闸门用的只读库账号。跑失败时 gate 不会启动（fail-closed），
+  # 避免"闸门在但没生效"这种看不见的失效。
+  gate-db-init:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD}
+      GATE_DB_PASSWORD: ${GATE_DB_PASSWORD:?missing GATE_DB_PASSWORD}
+      STAFF_DB_PASSWORD: ${STAFF_DB_PASSWORD:?missing STAFF_DB_PASSWORD}
+    volumes:
+      - ./gate/db-init.sh:/init/db-init.sh:ro
+    entrypoint: ["/bin/sh", "/init/db-init.sh"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [relay]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    logging: *logging
+
+  # 按余额限制并发的闸门：堵 new-api 官方不修的配额 TOCTOU（issue #5690）
+  gate:
+    build:
+      context: ./gate
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      GATE_UPSTREAM: http://new-api:3000
+      GATE_DB_DSN: postgres://gate_ro:${GATE_DB_PASSWORD:?missing GATE_DB_PASSWORD}@postgres:5432/relay?sslmode=disable
+      GATE_BALANCE_TTL: 3s
+      GATE_MAX_INFLIGHT_PER_USER: "200"
+      # 上游转接（gate/upshim.go）：运营商视频渠道的 base_url 填 http://gate:8081，查询已失败任务时上游回的 4xx/5xx
+      # 改成 200，new-api 才能记下真实失败原因（否则 8 分钟后报 Failed to query the upstream task status）。
+      # GATE_SHIM_UPSTREAM 在 .env 里写上游地址（如 https://aigw.telecomjs.com），不写就不开
+      GATE_SHIM_LISTEN: ":8081"
+      GATE_SHIM_UPSTREAM: ${GATE_SHIM_UPSTREAM:-}
+      # 固定 draft HMAC 密钥；不写则每个 gate 进程随机（重启/多实例会让成片标记失效）
+      GATE_DRAFT_KEY: ${GATE_DRAFT_KEY:-}
+      # 上游转接把超过运营商网关上限（约 1MB）的请求里的 base64 素材存成本站临时地址（gate/inline.go → monitor）
+      GATE_BLOB_URL: http://monitor:8093/internal/blob
+      # 4K 分流（gate/upshim.go）：p 组（s1-nd）不支持 4K，t 组（ndyjy4）支持。提交 resolution=4k 时
+      # 换成 t 组模型名 + key；两个都配了才生效（GATE_SHIM_4K_MODELS 是 JSON：上游名 → t 组模型名）
+      GATE_SHIM_4K_KEY_FILE: /etc/relay/t4k.env
+      GATE_SHIM_4K_MODELS: ${GATE_SHIM_4K_MODELS:-}
+    volumes:
+      - ./gate/estimates.json:/etc/gate/estimates.json:ro
+      # t 组 key（chmod 600）；不配时挂 /dev/null（空文件 → 不启用 4K 分流）
+      - ${GATE_SHIM_4K_KEY_HOST:-/dev/null}:/etc/relay/t4k.env:ro
+    ports:
+      - "127.0.0.1:${GATE_PORT:-3001}:8080"
+    depends_on:
+      new-api: { condition: service_started }
+      postgres: { condition: service_healthy }
+      gate-db-init: { condition: service_completed_successfully }
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 512m        # 视频请求要整块缓冲后检查 asset:// 素材归属（合计上限 128MB，见 gate/asset.go）；上游转接还要再读一遍大请求体转存 base64（inline.go）
+    networks: [relay]
+    logging: *logging
+
+  # 收款适配层：demo（模拟回调）/ alipay（当面付、电脑网站支付）/ epay（V2 RSA）
+  pay:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    command: ["python", "-u", "/app/app.py"]
+    user: "65534:65534"
+    environment:
+      TZ: Asia/Shanghai
+      PAY_MODE: ${PAY_MODE:-demo}
+      PAY_EPAY_PID: "1001"
+      PAY_EPAY_KEY: ${PAY_EPAY_KEY:?missing PAY_EPAY_KEY}
+      PAY_ADMIN_TOKEN: ${PAY_ADMIN_TOKEN:?missing PAY_ADMIN_TOKEN}
+      PAY_HOOK_TOKEN: ${PAY_HOOK_TOKEN:?missing PAY_HOOK_TOKEN}
+      PAY_NOTIFY_URL: http://new-api:3000/api/user/epay/notify
+      PAY_SITE_NAME: ${SITE_NAME:-聚合中转站演示}
+      PAY_ORDER_TTL: "900"
+      # PAY_MODE=alipay 时：企业支付宝开放平台直连（ops/alipay_setup.py 生成密钥、写这些变量）
+      PAY_ALIPAY_APP_ID: ${PAY_ALIPAY_APP_ID:-}
+      PAY_ALIPAY_GATEWAY: ${PAY_ALIPAY_GATEWAY:-https://openapi.alipay.com/gateway.do}
+      PAY_ALIPAY_PRODUCT: ${PAY_ALIPAY_PRODUCT:-precreate}
+      PAY_ALIPAY_SELLER_ID: ${PAY_ALIPAY_SELLER_ID:-}
+      PAY_PUBLIC_BASE: ${PAY_PUBLIC_BASE:-}
+    volumes:
+      - ./pay/app.py:/app/app.py:ro
+      - ./pay/alipay.py:/app/alipay.py:ro
+      - ./pay/assets:/app/assets:ro
+      - ./data/pay:/data
+    ports:
+      - "127.0.0.1:${PAY_PORT:-3002}:8090"
+    depends_on: [new-api]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 96m
+    networks: [relay]
+    logging: *logging
+
+  # 开票服务：demo 生成电子发票 PDF；接诺诺/百望时换 adapter
+  invoice:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    command: ["python", "-u", "/app/app.py"]
+    user: "65534:65534"
+    environment:
+      TZ: Asia/Shanghai
+      INVOICE_MODE: ${INVOICE_MODE:-demo}
+      INVOICE_DB_PATH: /data/invoice.db
+      INVOICE_NEWAPI_BASE: http://new-api:3000
+      INVOICE_SELLER_NAME: ${INVOICE_SELLER_NAME:-演示主体}
+      INVOICE_SELLER_TAXNO: ${INVOICE_SELLER_TAXNO:-00000000000000000X}
+    volumes:
+      - ./invoice/app.py:/app/app.py:ro
+      - ./data/invoice:/data
+    ports:
+      - "127.0.0.1:${INVOICE_PORT:-3003}:8091"
+    depends_on: [new-api]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 128m
+    networks: [relay]
+    logging: *logging
+
+  # 注册验证网关：nginx 把注册、登录转到这里。手机号短信 / 邮箱验证码二选一，用户名就是手机号或邮箱。
+  # SMS_REQUIRED=1 时 new-api 的「注册需邮箱验证」要关掉；=0（默认）时原样透传。通道与密钥见 deploy/sms/app.py 顶部说明。
+  sms:
+    image: python:3.12-alpine
+    restart: unless-stopped
+    command: ["python", "-u", "/app/app.py"]
+    user: "65534:65534"
+    environment:
+      TZ: Asia/Shanghai
+      SMS_REQUIRED: ${SMS_REQUIRED:-0}
+      SMS_PROVIDERS: ${SMS_PROVIDERS:-spug,cloudbase}
+      SMS_DAILY_CAP: ${SMS_DAILY_CAP:-100}
+      SMS_EMAIL_DAILY_CAP: ${SMS_EMAIL_DAILY_CAP:-80}
+      SMS_PHONE_DAILY: ${SMS_PHONE_DAILY:-5}
+      SMS_IP_HOURLY: ${SMS_IP_HOURLY:-10}
+      SMS_IP_DAILY: ${SMS_IP_DAILY:-30}
+      SMS_SECRET: ${SMS_SECRET:-}
+      SMS_DB_PATH: /data/sms.db
+      SMS_NEWAPI_BASE: http://new-api:3000
+      SPUG_SMS_TEMPLATE: ${SPUG_SMS_TEMPLATE:-}
+      CLOUDBASE_ENV_ID: ${CLOUDBASE_ENV_ID:-}
+      CLOUDBASE_PUBLISH_KEY: ${CLOUDBASE_PUBLISH_KEY:-}
+      # 邮箱验证码：与 new-api 发信同一套 SMTP（ops/mail_setup.py 生成的那份凭据）
+      SMTP_SERVER: ${SMTP_SERVER:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_ACCOUNT: ${SMTP_ACCOUNT:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_TOKEN: ${SMTP_TOKEN:-}
+      SITE_NAME: ${SITE_NAME:-}
+    volumes:
+      - ./sms/app.py:/app/app.py:ro
+      - ./data/sms:/data
+    ports:
+      - "127.0.0.1:${SMS_PORT:-3108}:8095"
+    depends_on: [new-api]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 64m
+    networks: [relay]
+    logging: *logging
+
+  # 确定性假上游：计费对账与压测用，不接真实模型、不花钱。
+  mock-upstream:
+    profiles: [test]
+    image: python:3.12-alpine
+    restart: unless-stopped
+    command: ["python", "-u", "/app/mock_upstream.py", "--port", "18181"]
+    volumes:
+      - ../ops/mock_upstream.py:/app/mock_upstream.py:ro
+    networks: [relay]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 64m
+    logging: *logging
+
+  # 巡检与告警：探活 + 渠道失败率 + 单客户爆量 + 透支 + 登录暴破封禁
+  monitor:
+    profiles: [edge]
+    # psql 必须在构建期装：容器是只读根文件系统，原来在启动命令里 apk add 会静默失败，
+    # 结果渠道失败率/爆量/透支三项业务巡检一直查不了库（2026-10-25 排查自动验货时发现）
+    build:
+      context: ./monitor
+      dockerfile_inline: |
+        FROM python:3.12-alpine
+        RUN apk add --no-cache postgresql-client
+    image: relay-enterprise/monitor:local
+    restart: unless-stopped
+    # 不与 nginx 共享 pid 命名空间：共享后 nginx 一重建，monitor 会被一起杀掉（exit 137）
+    command: ["python", "-u", "/app/app.py"]
+    environment:
+      TZ: Asia/Shanghai
+      PGHOST: postgres
+      PGUSER: staff_ro
+      PGDATABASE: relay
+      PGPASSWORD: ${STAFF_DB_PASSWORD:?missing STAFF_DB_PASSWORD}
+      SITE_NAME: ${SITE_NAME:-中转站}
+      WECOM_WEBHOOK_URL: ${WECOM_WEBHOOK_URL:-}
+      QUOTA_PER_UNIT: ${QUOTA_PER_UNIT:-500000}
+      # 营销站存活探针：本地模式探 8088；上 HTTPS 后 enable_https.sh 改成 http://nginx/healthz
+      HEALTH_SITE: ${HEALTH_SITE:-http://nginx:8088/}
+      # 封禁名单默认关闭：写文件后还需要 nginx reload 才生效，做成"看起来有、其实不生效"更糟。
+      # 真正的登录锁定由 nginx 的 login 限流区（10 分钟 20 次）保证；monitor 只负责发现并告警。
+      BAN_FILE: ""
+      NGINX_ACCESS_LOG: /logs/access.log
+      MONITOR_PORT: "8093"
+      MONITOR_DATA: /data
+      DIST_DIR: /srv/dist
+      # 素材库（/v1/api/asset）透传的上游：运营商专线背后的火山方舟素材库。key 只在服务端，回包抹掉上游域名
+      ASSET_UPSTREAM: ${ASSET_UPSTREAM:-}
+      # 2026-12-15：素材库默认走 t 组 key（ASSET_UPSTREAM_KEY）；旧 p 组 key 只用于继续访问之前建在 p 组名下的素材
+      ASSET_UPSTREAM_KEY: ${ASSET_UPSTREAM_KEY:-}
+      ASSET_UPSTREAM_KEY_LEGACY: ${ASSET_UPSTREAM_KEY_LEGACY:-}
+      # 火山原生写法的视频任务（/api/v3/contents/generations/tasks）翻译后经闸门提交，计费与 /v1/video/generations 相同
+      VTASK_GATE: http://gate:8080
+      # 本站对外地址（如 https://api.example.com）：base64 素材转存成 <这个地址>/files/<id> 给上游下载；不写就用请求的 Host
+      ASSET_PUBLIC_BASE: ${ASSET_PUBLIC_BASE:-}
+      # 取消排队任务只对这些渠道（运营商 dx2）调上游 DELETE；其他线路返回不支持
+      VTASK_CANCEL_CHANNELS: ${VTASK_CANCEL_CHANNELS:-268,269,273,274,501,502,503,504,505,506,507,508,509}
+      # 语音合成：new-api 的 OpenAI TTS 渠道（/v1/audio/speech）指向本服务，这里转成灵鲸的火山 Seed-TTS 2.0
+      TTS_UPSTREAM_BASE: ${TTS_UPSTREAM_BASE:-https://tokease.cn}
+      TTS_UPSTREAM_KEY: ${TTS_UPSTREAM_KEY:-}
+      TTS_DEFAULT_SPEAKER: ${TTS_DEFAULT_SPEAKER:-saturn_zh_female_keainvsheng_tob}
+      TTS_MAX_CHARS: ${TTS_MAX_CHARS:-5000}
+    ports:
+      - "127.0.0.1:${MONITOR_PORT:-3105}:8093"
+    volumes:
+      - ./monitor/app.py:/app/app.py:ro
+      - ./monitor/ext.py:/app/ext.py:ro
+      - ./monitor/asset.py:/app/asset.py:ro
+      - ./monitor/taskids.py:/app/taskids.py:ro
+      - ./monitor/agentprice.py:/app/agentprice.py:ro
+      - ./monitor/tts.py:/app/tts.py:ro
+      # 算力报价 / 模型目录（sync 脚本写的 dist，整目录挂载，换 inode 也能看到新内容）
+      - ../dist:/srv/dist:ro
+      # 自有数据：算力咨询线索、供应商入驻申请、配置快照、报价模板、后台设置（SQLite）
+      - ./data/monitor:/data
+      - ./data/nginx/logs:/logs:ro
+      - ../index.html:/srv/index.html:ro
+    depends_on: [new-api, gate, invoice]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 512m        # 火山原生视频任务的请求体可带 base64 素材（官方上限 64MB，解析 + 转存时约占 3 倍）
+    networks: [relay]
+    logging: *logging
+
+  # 每日备份：Postgres 全库 + new-api 数据 + 三个 SQLite，保留 7 天
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    command: ["sh", "/app/backup.sh"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing POSTGRES_PASSWORD}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+      BACKUP_CHECK_EVERY: ${BACKUP_CHECK_EVERY:-600}
+    volumes:
+      - ./backup/backup.sh:/app/backup.sh:ro
+      - ./backups:/backups
+      - ./data:/data:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 128m
+    networks: [relay]
+    logging: *logging
+
+  staff:
+    build:
+      context: ./staff
+      dockerfile_inline: |
+        FROM python:3.12-alpine
+        # psql 客户端：唯一的外部依赖，构建期装好
+        RUN apk add --no-cache postgresql-client
+        WORKDIR /app
+        EXPOSE 8092
+        CMD ["python", "-u", "/app/app.py"]
+    image: relay-enterprise/staff:local
+    restart: unless-stopped
+    # 运行期非 root；apk 已在构建期完成
+    user: "65534:65534"
+    environment:
+      TZ: Asia/Shanghai
+      # 只读账号：能读 users/logs/top_ups/tokens/redemptions/quota_data 与 channels 的非密钥列，
+      # 读不到 channels.key，也不能写任何东西
+      STAFF_DB_DSN: postgres://staff_ro:${STAFF_DB_PASSWORD:?missing STAFF_DB_PASSWORD}@postgres:5432/relay?sslmode=disable
+      STAFF_ADMIN_TOKEN: ${STAFF_ADMIN_TOKEN:?missing STAFF_ADMIN_TOKEN}
+      STAFF_DB_PATH: /data/staff.db
+      SITE_NAME: ${SITE_NAME:-聚合中转站演示}
+      QUOTA_PER_UNIT: ${QUOTA_PER_UNIT:-500000}
+      PYTHONDONTWRITEBYTECODE: "1"
+      # 出厂品牌元数据（只读挂进来），后台「品牌设置」保存时以它为底稿做合并
+      BRAND_SEED_JSON: /etc/staff/brand-seed.json
+      MARKETING_URL: ${MARKETING_URL:-http://127.0.0.1:8088}
+    volumes:
+      - ./staff/app.py:/app/app.py:ro
+      - ./staff/templates.py:/app/templates.py:ro
+      - ../brands/${BRAND_SLUG:-guoyun-zhishu}/brand.json:/etc/staff/brand-seed.json:ro
+      - ./data/staff:/data
+    ports:
+      - "127.0.0.1:${STAFF_PORT:-3104}:8092"
+    depends_on:
+      postgres: { condition: service_healthy }
+      # staff_ro 由 gate-db-init 创建；没它就登录得了但查不了库
+      gate-db-init: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 128m
+    networks: [relay]
+    healthcheck:
+      # 用 python 而不是 wget，省一个二进制依赖
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8092/health',timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  # 视频 API 验真（营销站/控制台侧边功能区的后端，nginx /vverify/ 转发）。判定代码在仓库 video-verify/vfp。
+  vverify:
+    build:
+      context: ./vverify
+      args:
+        APT_MIRROR: ${VV_APT_MIRROR:-}
+        PIP_INDEX: ${VV_PIP_INDEX:-}
+    image: relay-enterprise/vverify:local
+    platform: linux/amd64
+    restart: unless-stopped
+    user: "65534:65534"
+    environment:
+      TZ: Asia/Shanghai
+      PYTHONDONTWRITEBYTECODE: "1"
+      VV_MAX_PAID: ${VV_MAX_PAID:-2}
+      VV_MAX_UPLOAD_MB: ${VV_MAX_UPLOAD_MB:-150}
+      # 只在本机联调时设 1（允许 http 与内网地址）；生产必须保持默认
+      VV_ALLOW_PRIVATE: ${VV_ALLOW_PRIVATE:-0}
+      # 开发机走 Clash fake-ip 时设 198.18.0.0/15；生产留空
+      VV_ALLOW_CIDRS: ${VV_ALLOW_CIDRS:-}
+    volumes:
+      - ./vverify/app.py:/app/app.py:ro
+      - ../video-verify/vfp:/app/vfp:ro
+      - ./data/vverify:/data
+    ports:
+      - "127.0.0.1:${VVERIFY_PORT:-3106}:8094"
+    read_only: true
+    tmpfs: ["/tmp:size=768m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    mem_limit: 1g
+    networks: [relay]
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8094/health',timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  # 对外入口。生产只走这里；new-api 的 3100 只绑回环。
+  nginx:
+    profiles: [edge]
+    image: nginx:1.27.5-alpine   # ≥1.27.3 才支持 upstream server … resolve（动态解析容器名），别降级
+    restart: unless-stopped
+    # 本机（Docker Desktop）用 bridge + 发布端口；Linux 服务器改用 compose.prod.yaml 的 host 网络，
+    # 否则所有客户端都会被 NAT 成 docker 网关地址，按 IP 限流失效。
+    ports:
+      - "${HTTP_PORT:-8088}:8088"
+      - "${CONSOLE_PORT:-8089}:8089"
+      - "${STAFF_HTTP_PORT:-8090}:8090"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/.htpasswd-demo:/etc/nginx/.htpasswd-demo:ro
+      - ../brands:/srv/brands:ro
+      - ../site:/srv/site:ro
+      - ../dist:/srv/dist:ro
+      - ../index.html:/srv/index.html:ro
+      - ./data/staff/brand:/srv/override:ro
+      - ./data/nginx/logs:/var/log/nginx
+    depends_on: [new-api, gate, pay, invoice]
+    mem_limit: 128m
+    networks: [relay]
+    logging: *logging
+
+networks:
+  relay:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${RELAY_SUBNET:-172.29.7.0/24}

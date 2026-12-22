@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LibTV 接入西枢 Seedance</title>
+<meta name="description" content="在 LibTV 画布里用西枢词元的 Seedance 2.0 / 2.5 出片：桥接工具读取视频节点、调用西枢接口、把成片放回原节点，费用走西枢账户。">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c1f23;--text2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-bg:#eff4ff;--code-bg:#0f172a;--code-text:#e2e8f0;--ok:#047857;--warn:#b45309;--warn-bg:#fff7ed;--th:#f3f4f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+header.hero{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:20px}
+header.hero h1{margin:0 0 6px;font-size:24px}
+header.hero p{margin:0;color:var(--text2)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:18px}
+section h2{margin:0 0 12px;font-size:19px}
+section h3{margin:16px 0 6px;font-size:16px}
+p{margin:8px 0}
+ol,ul{margin:8px 0;padding-left:22px}
+li{margin:6px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--th);border-radius:4px;padding:1px 5px;word-break:break-all}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:10px 0}
+pre code{background:none;padding:0;color:inherit;word-break:normal}
+.link{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--accent-bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.link code{background:none;padding:0;color:var(--accent);font-size:14px;flex:1 1 320px}
+.btn{border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:8px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--accent);color:#fff}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 4px}
+.flow span{background:var(--accent-bg);color:var(--text);border-radius:8px;padding:4px 10px;font-size:14px}
+.flow i{font-style:normal;color:var(--muted)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:600;white-space:nowrap}
+.note{background:var(--warn-bg);border-left:3px solid var(--warn);border-radius:6px;padding:10px 14px;margin:10px 0}
+.muted{color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>在 LibTV 画布里用西枢 Seedance</h1>
+  <p>LibTV 本身不能填第三方 API Key。用西枢提供的桥接工具，在画布里照常搭视频节点（提示词、参考图、参考视频、比例、清晰度、时长），由工具调用西枢词元的 Seedance 2.0 / 2.5 出片，成片自动放回同一个节点。费用从西枢账户扣，不消耗 LibTV 积分；LibTV 非会员账号也能这样用 Seedance。</p>
+  <div class="flow"><span>LibTV 视频节点</span><i>→</i><span>桥接工具读取设置</span><i>→</i><span>西枢 Seedance 出片</span><i>→</i><span>成片写回原节点</span></div>
+</header>
+
+<section id="quick-setup">
+  <h2>一键配置（推荐）</h2>
+  <p>不想敲命令？双击一个文件，自动装好 LibTV 命令行、登录、保存令牌、选择画布，并在桌面生成「西枢出片」图标。<b>最少两步需要你操作：在浏览器登录 LibTV、粘贴一次西枢令牌</b>；多个画布需要选一下，没有画布可以一键新建；系统权限（macOS 首次打开、Windows SmartScreen）可能需要确认。</p>
+  <div class="link"><code id="shortlink">https://api.xibuchantou.com/libtv</code><a class="btn" href="libtv-setup.html">打开一键配置</a></div>
+  <p class="muted">下面是不用向导时的手动步骤。</p>
+</section>
+
+<section id="setup">
+  <h2>一次性准备</h2>
+  <ol>
+    <li><b>装 Python 3.8 以上</b>（macOS / Linux 一般自带；Windows 到 python.org 安装，并勾选 Add to PATH）。</li>
+    <li><b>装 LibTV 官方命令行工具</b>并登录（浏览器会打开 LibTV，登录后自动回到命令行）：
+<pre><code># macOS / Linux
+curl -fL https://liblibai-web-static.liblib.cloud/cli/latest/install-libtv-cli.sh | sh
+libtv login web --open
+
+# Windows（PowerShell）
+irm https://liblibai-web-static.liblib.cloud/cli/latest/install-libtv-cli.ps1 -OutFile install-libtv-cli.ps1
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\install-libtv-cli.ps1
+libtv login web --open</code></pre></li>
+    <li><b>下载桥接工具</b>：
+      <div class="link"><code id="url">https://api.xibuchantou.com/market/docs/libtv/libtv_xishu.py</code><button class="btn" type="button" data-copy="url">复制</button><a class="btn" href="libtv/libtv_xishu.py" download="libtv_xishu.py">下载</a></div>
+    </li>
+    <li><b>保存西枢令牌</b>（控制台「令牌管理」创建的 <code>sk-…</code>，只保存在本机）：
+<pre><code>python3 libtv_xishu.py login</code></pre>
+      <p class="muted">用经销商站点的令牌时加 <code>--base-url https://api.你的站点.com</code>。Windows 把 <code>python3</code> 换成 <code>python</code>。</p></li>
+    <li><b>绑定画布</b>：在浏览器打开 LibTV 画布，地址栏里 <code>projectId=</code> 后面那串就是项目 UUID。在放工具的文件夹里执行：
+<pre><code>libtv project use 你的项目UUID
+python3 libtv_xishu.py doctor     # 四项都打 ✓ 就准备好了</code></pre></li>
+  </ol>
+</section>
+
+<section id="use">
+  <h2>出片</h2>
+  <h3>方式一：点名出片</h3>
+<pre><code>python3 libtv_xishu.py run 镜头1 镜头2      # 节点名或节点 id
+python3 libtv_xishu.py run -g 第一场        # 某个分组里的全部视频节点
+python3 libtv_xishu.py run 镜头1 --dry-run  # 只看会提交什么、预计多少钱，不扣费</code></pre>
+  <h3>方式二：在画布里改名触发（适合边改边出）</h3>
+<pre><code>python3 libtv_xishu.py watch</code></pre>
+  <p>工具开着时，在画布里把视频节点改名为「西枢 镜头3」（以「西枢」开头即可），工具会接手：</p>
+  <div class="flow"><span>西枢 镜头3</span><i>→</i><span>镜头3（西枢生成中）</span><i>→</i><span>镜头3（西枢）</span><i>或</i><span>镜头3（西枢失败）</span></div>
+  <p>想重新生成：先刷新画布页面，再把名字改回「西枢 …」。失败原因打印在命令行窗口里。</p>
+  <div class="note"><b>出片后要刷新画布页面（F5 / ⌘R）才看得到成片。</b>LibTV 网页不会自动同步命令行写入的内容：没刷新前拖动或修改这个节点，网页里的旧内容会把成片盖掉。万一盖掉了，执行 <code>python3 libtv_xishu.py restore -n 节点名</code> 放回去（不重新生成、不扣费）；守候模式下工具会自动放回。</div>
+  <p class="muted">出片约 2–4 分钟。成片显示在原视频节点上（出多条时叠放成多个结果），之前的结果保留在后面；本机 <code>xishu-out/</code> 另存一份 mp4，任务记录在 <code>~/.libtv-xishu/xishu-tasks.jsonl</code>。</p>
+</section>
+
+<section id="mapping">
+  <h2>节点设置怎么对应</h2>
+  <div class="tbl"><table>
+    <tr><th>LibTV 节点里</th><th>西枢里</th></tr>
+    <tr><td>模型选 Seedance 2.0 / 2.0 Fast / 2.0 Mini</td><td>Seedance 2.0（<code>doubao-seedance-2-0-260128</code>）</td></tr>
+    <tr><td>模型选 Seedance 2.5 / 2.5 Flash</td><td>Seedance 2.5（<code>doubao-seedance-2-5-260628</code>）</td></tr>
+    <tr><td>模型选 Seedance 2.5（样片模式）</td><td>Seedance 2.5 样片（480p 低价试片）</td></tr>
+    <tr><td>其他模型（可灵、万相等）</td><td>不出片并提示；也可加 <code>--model 2.0</code> 或 <code>--model 2.5</code> 强制用 Seedance</td></tr>
+    <tr><td>文生视频</td><td>只用提示词</td></tr>
+    <tr><td>图生视频 / 首尾帧</td><td>连进来的第 1 张图作首帧，第 2 张作尾帧</td></tr>
+    <tr><td>图片参考 / 全能参考 / 视频参考 / 音频驱动</td><td>连进来的图片、视频、音频按顺序作参考素材（2.0 最多 9 / 3 / 3，2.5 最多 30 / 10 / 10）</td></tr>
+    <tr><td>视频编辑 / 视频延长</td><td>连进来的视频作参考；比例和时长自动不传（跟随原视频，否则上游会拒绝）</td></tr>
+    <tr><td>提示词里的 <code>{{Image 1}}</code> / <code>{{Video 1}}</code></td><td>换成 Seedance 认的「图1」「视频1」</td></tr>
+    <tr><td>连进来的文本节点</td><td>内容接在提示词后面</td></tr>
+    <tr><td>比例 / 清晰度 / 时长 / 生成音频</td><td>原样带过去；清晰度支持 480p / 720p / 1080p（4K 暂未开放）；时长 Auto = 智能时长</td></tr>
+    <tr><td>生成条数 1 / 2 / 4</td><td>提交同样条数的任务</td></tr>
+  </table></div>
+  <p class="muted">参考视频 / 参考音频单个文件不能超过 30MB（本站转存上限），超了请先压缩或裁剪；图片不超过 4MB 会直接随请求提交，更大的同样走转存。</p>
+  <p class="muted">「Seedance 2.5 样片」只出 480p 样片（便宜，先看效果）。要出 1080p 成片，目前请按 <a href="seedance-yys.html#draft">接口文档的样片转成片</a>用 API 提交；用同一个节点反复执行只会重新出样片。</p>
+</section>
+
+<section id="price">
+  <h2>计费</h2>
+  <p>与直接调用西枢接口完全相同：按视频 token 计费，当前普通客户为火山方舟官方价 6.5 折，代理账号 6.1 折（API 所有分辨率含 4K 统一；本工具可选 480p / 720p / 1080p），失败任务自动全额退款。工具提交前会打印预计费用；单个节点预计超过 ¥20（例如误设 1080p、30 秒或 4 条）时不提交，确认无误加 <code>--max-cost 金额</code>。</p>
+  <div class="tbl"><table>
+    <tr><th>实测规格（按 2026-12-16 标准价折算）</th><th>西枢扣费</th><th>LibTV 积分</th></tr>
+    <tr><td>Seedance 2.0 · 首帧图 + 文本节点 · 480p 16:9 4 秒</td><td>¥1.21</td><td>不变</td></tr>
+    <tr><td>Seedance 2.0 · 参考视频 4 秒 + 参考图 · 480p 4 秒</td><td>¥1.47</td><td>不变</td></tr>
+    <tr><td>Seedance 2.5 · 文生 · 480p 9:16 4 秒 × 2 条（改名触发）</td><td>¥3.53</td><td>不变</td></tr>
+  </table></div>
+  <p class="muted">完整价目见 <a href="seedance-yys.html#price">接口文档第 10 节</a>。上传回 LibTV 用的是 LibTV 的素材上传，不扣积分。</p>
+</section>
+
+<section id="ai">
+  <h2>用 AI 助手操作（可选）</h2>
+  <p>LibTV 命令行本来就是给 Claude Code、Codex 等 AI 助手用的。把下面的说明文件放进助手的 skills 目录（例如 <code>~/.claude/skills/libtv-xishu/SKILL.md</code>），对助手说「用西枢给镜头 1 到 5 出片」即可。</p>
+  <div class="link"><code id="skill">https://api.xibuchantou.com/market/docs/libtv/SKILL.md</code><button class="btn" type="button" data-copy="skill">复制</button><a class="btn" href="libtv/SKILL.md" download="SKILL.md">下载</a></div>
+</section>
+
+<section id="faq">
+  <h2>常见问题</h2>
+  <div class="tbl"><table>
+    <tr><th>提示</th><th>处理</th></tr>
+    <tr><td>找不到 LibTV CLI</td><td>按上面第 2 步安装；装在别处时设环境变量 <code>LIBTV_BIN</code> 指向 libtv 可执行文件，或设 <code>LIBTV_CLI_INSTALL_DIR</code> 指向安装目录（向导生成的桌面图标会自动设置）</td></tr>
+    <tr><td>当前目录没绑定画布</td><td>在当前文件夹执行 <code>libtv project use 项目UUID</code>，或每条命令加 <code>-p 项目UUID</code></td></tr>
+    <tr><td>API Key 无效或已禁用</td><td>重新 <code>login</code>，复制完整的 <code>sk-…</code></td></tr>
+    <tr><td>余额不足 / 并发已满</td><td>充值后重试；并发满时稍等再试，或用 <code>--parallel 1</code> 一次只处理一个节点</td></tr>
+    <tr><td>参考视频 / 音频转存失败</td><td>单个文件超过本站 30MB 转存上限，先压缩或裁剪再连进节点</td></tr>
+    <tr><td>启动守候时列出一串「西枢…」节点</td><td>这些节点会立即开始出片。确认无误回车（或运行时加 <code>--yes</code>）；不想出的先把名字里的「西枢」前缀去掉</td></tr>
+    <tr><td>命令行窗口被关掉了</td><td>任务仍在西枢后台。日志 <code>~/.libtv-xishu/xishu-tasks.jsonl</code>（旧版 <code>./.libtv/xishu-tasks.jsonl</code> 也读）里有 <code>task_id</code> 就用 <code>python3 libtv_xishu.py fetch 任务ID -n 节点名</code> 取回，不会重复扣费；如果提交时网络中断、日志里只有 <code>client_id</code>（<code>event=submitting</code>），先到西枢控制台「任务日志」按时间/模型找到任务再 fetch，不要直接重跑</td></tr>
+    <tr><td>提示「已有一个守候/出片进程在运行」</td><td>同一时间只能开一个 <code>run</code> / <code>watch</code>。先关掉原来的终端窗口或等它结束；不要绕过锁，两个进程同时处理同一批节点会重复扣费</td></tr>
+    <tr><td>节点一直叫「（西枢生成中）」</td><td>工具中途退出了：先按上一条取回，或把名字改回「西枢 …」重新生成</td></tr>
+    <tr><td>其他报错</td><td>提示末尾带「请求 ID」或「任务 ID」，发给客服即可定位</td></tr>
+  </table></div>
+  <p class="muted">也可以不用 LibTV：<a href="toonflow.html">Toonflow 画布</a>能直接填西枢令牌；支持火山方舟官方写法的工具把 base_url 改成 <code>https://api.xibuchantou.com/api/v3</code> 即可。</p>
+</section>
+<footer>西枢词元 · LibTV 接入指南 · 更新于 2026-11-26</footer>
+</div>
+<script>
+(function () {
+  var o = location.origin;
+  var s = document.getElementById("shortlink"); if (s) s.textContent = o + "/libtv";
+  var u = document.getElementById("url"); if (u) u.textContent = o + "/market/docs/libtv/libtv_xishu.py";
+  var k = document.getElementById("skill"); if (k) k.textContent = o + "/market/docs/libtv/SKILL.md";
+})();
+document.querySelectorAll("[data-copy]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var text = document.getElementById(b.getAttribute("data-copy")).textContent;
+    var done = function () { b.textContent = "已复制"; setTimeout(function () { b.textContent = "复制"; }, 1500); };
+    var fail = function () { b.textContent = "复制失败，请手动选中"; setTimeout(function () { b.textContent = "复制"; }, 2500); };
+    var legacy = function () {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) done(); else fail();
+      } catch (e) { fail(); }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, legacy);
+    } else { legacy(); }
+  });
+});
+</script>
+</body>
+</html>

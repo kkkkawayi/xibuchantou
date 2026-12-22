@@ -1,0 +1,23 @@
+{
+  "slug": "demo-client",
+  "name": "示例客户集团",
+  "tagline": "企业的模型出口",
+  "colors": {
+    "ink": "#0C1B2A",
+    "paper": "#FCFCFA",
+    "accent": "#8C6A2F"
+  },
+  "marketing_url": "http://127.0.0.1:8800/brands/demo-client/",
+  "logo_data_uri": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij4KPHJlY3QgeD0iNiIgeT0iNiIgd2lkdGg9IjUyIiBoZWlnaHQ9IjUyIiByeD0iNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEMxQjJBIiBzdHJva2Utd2lkdGg9IjMiLz4KPGxpbmUgeDE9IjMyIiB5MT0iNiIgeDI9IjMyIiB5Mj0iNTgiIHN0cm9rZT0iIzBDMUIyQSIgc3Ryb2tlLXdpZHRoPSIzIi8+CjxnIHN0cm9rZT0iIzhDNkEyRiIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgo8bGluZSB4MT0iNDMiIHkxPSIyMCIgeDI9IjUxIiB5Mj0iMjAiLz48bGluZSB4MT0iNDMiIHkxPSIzMiIgeDI9IjUxIiB5Mj0iMzIiLz48bGluZSB4MT0iNDMiIHkxPSI0NCIgeDI9IjUxIiB5Mj0iNDQiLz4KPC9nPjwvc3ZnPg==",
+  "footer_html": "示例客户集团 · 演示环境，非官方站点",
+  "notice": "",
+  "about": "",
+  "docs_url": "http://127.0.0.1:8800/brands/guoyun-zhishu/#access",
+  "attribution": true,
+  "demo_watermark": true,
+  "legal_user_agreement": "",
+  "legal_privacy_policy": "",
+  "source_url": "https://example-guoqi.cn/legal/source",
+  "issues_url": "https://example-guoqi.cn/support",
+  "releases_url": "https://example-guoqi.cn/legal/source"
+}

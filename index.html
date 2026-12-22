@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>聚合中转站 · 界面方案</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --ink: #14120F;
+    --ink-2: #4A4740;
+    --ink-3: #8C877C;
+    --paper: #FAFAF7;
+    --line: #E2DFD6;
+    --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.7 var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: min(920px, 100% - 40px); margin: 0 auto; padding: 72px 0 96px; }
+  h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 600; letter-spacing: -0.02em; margin: 0; }
+  .lede { margin: 16px 0 0; max-width: 34em; color: var(--ink-2); }
+  .meta { margin-top: 28px; font-size: 13px; color: var(--ink-3); }
+  .list { margin-top: 56px; border-top: 1px solid var(--ink); }
+  .item {
+    display: grid; grid-template-columns: 64px 1fr auto; gap: 24px;
+    align-items: baseline; padding: 26px 0; border-bottom: 1px solid var(--line);
+    text-decoration: none; color: inherit;
+  }
+  .item:hover .name { text-decoration: underline; text-underline-offset: 4px; }
+  .tag {
+    font-size: 12px; letter-spacing: .12em; color: var(--ink-3);
+    border: 1px solid var(--line); border-radius: 2px; text-align: center; padding: 3px 0;
+  }
+  .name { font-size: 20px; font-weight: 600; }
+  .desc { margin: 6px 0 0; font-size: 14.5px; color: var(--ink-2); max-width: 40em; }
+  .go { font-size: 13px; color: var(--ink-3); }
+  .note {
+    margin-top: 48px; padding: 22px 24px; border: 1px solid var(--line);
+    font-size: 14px; color: var(--ink-2);
+  }
+  .note b { color: var(--ink); font-weight: 500; }
+  a.inline { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  @media (max-width: 620px) {
+    .item { grid-template-columns: 1fr; gap: 8px; }
+    .go { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>聚合中转站 · 界面方案</h1>
+  <p class="lede">同一套内核，三个品牌包。点进去看完整页面（含模型目录、计量、接入、价格、合规）。</p>
+  <p class="meta">2026-10-21　·　虚构品牌，用于选型　·　控制台已换皮：<a class="inline" href="http://127.0.0.1:8089/">127.0.0.1:8089</a></p>
+
+  <div class="list">
+    <a class="item" href="brands/guoyun-zhishu/">
+      <span class="tag">A</span>
+      <span>
+        <span class="name">国云智枢</span>
+        <p class="desc">极简政务蓝。靛墨 + 纸白，宋体标题，发丝线做结构。首屏一张「多个上游穿过同一道闸口」的线图。</p>
+      </span>
+      <span class="go">打开 →</span>
+    </a>
+
+    <a class="item" href="brands/zhongke-yunjie/">
+      <span class="tag">B</span>
+      <span>
+        <span class="name">中科云阶</span>
+        <p class="desc">暗色仪表盘。单一蓝，首屏底部一条全幅吞吐曲线，其余全靠细线与留白，仪器读数感。</p>
+      </span>
+      <span class="go">打开 →</span>
+    </a>
+
+    <a class="item" href="brands/huachen-yunwang/">
+      <span class="tag">C</span>
+      <span>
+        <span class="name">华宸云网</span>
+        <p class="desc">纸本编辑。冷白纸 + 墨，竖排中文标题压在右侧，一枚朱红印章只出现一次。</p>
+      </span>
+      <span class="go">打开 →</span>
+    </a>
+  </div>
+
+  <div class="note">
+    <b>关于第四个变体（客户真实 logo）</b><br>
+    真实企业 logo 只用在本地/受控演示：整站挂「演示环境 · 非官方站点」水印、加 Basic Auth 与
+    <code>noindex</code>，等您指定企业后再生成。用别家商标做成对外可收款的「官方站点」属于冒用商标，
+    这条线不做。
+  </div>
+  <div class="note">
+    <b>许可证</b><br>
+    底座 new-api 是 AGPL-3.0，第 7 条附加条款要求在界面保留一行署名与原项目链接。现在放在页脚小字；
+    等商业授权买断下来，`brand.json` 里把 <code>attribution</code> 改成 <code>false</code> 即可彻底去掉。
+    详见 <code>docs/合规与许可证说明.md</code>。
+  </div>
+</div>
+</body>
+</html>

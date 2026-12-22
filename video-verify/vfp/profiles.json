@@ -1,0 +1,272 @@
+{
+  "seedance-1.5-pro": {
+    "encoder_tag": [
+      "Lavf57.56.101"
+    ],
+    "structure_hash": [
+      "c6e48aca2b993aec"
+    ],
+    "codec": [
+      "h264/Constrained Baseline"
+    ],
+    "pix_fmt": [
+      "yuv420p"
+    ],
+    "dims": [
+      "864x496"
+    ],
+    "fps": [
+      24.0
+    ],
+    "x264": [
+      "{\"8x8dct\": \"0\", \"analyse\": \"0:0\", \"aq\": \"0\", \"bframes\": \"0\", \"cabac\": \"0\", \"core\": \"x264 core 148\", \"crf\": \"18.0\", \"keyint\": \"250\", \"keyint_min\": \"24\", \"lookahead_threads\": \"2\", \"mbtree\": \"0\", \"me\": \"dia\", \"rc\": \"crf\", \"ref\": \"1\", \"scenecut\": \"0\", \"subme\": \"0\", \"trellis\": \"0\", \"weightp\": \"0\"}"
+    ],
+    "audio": [
+      "aac/44100/2"
+    ],
+    "c2pa": [
+      false
+    ],
+    "bpp_range": [
+      0.4497,
+      0.4497
+    ],
+    "n_samples": 1,
+    "samples": [
+      {
+        "file": "refs/bytedance__seedance-1-5-pro/gen-vid-1792907890-oPsdyKpcugV66X7lgGJg.mp4",
+        "label_source": "openrouter-official",
+        "bpp": 0.4497,
+        "signer": null,
+        "frames": 97
+      }
+    ]
+  },
+  "seedance-2.0": {
+    "encoder_tag": [
+      "Lavf58.76.100"
+    ],
+    "structure_hash": [
+      "992917250ea776a1",
+      "dc2732cc28c2cc3a"
+    ],
+    "codec": [
+      "h264/High",
+      "hevc/Main 10"
+    ],
+    "pix_fmt": [
+      "yuv420p",
+      "yuv420p10le"
+    ],
+    "dims": [
+      "3840x2160",
+      "864x496"
+    ],
+    "fps": [
+      24.0
+    ],
+    "x264": [
+      "{\"8x8dct\": \"1\", \"analyse\": \"0x3:0x3\", \"aq\": \"1:1.00\", \"b_pyramid\": \"2\", \"bframes\": \"3\", \"cabac\": \"1\", \"core\": \"x264 core 164\", \"crf\": \"20.0\", \"keyint\": \"250\", \"keyint_min\": \"24\", \"lookahead_threads\": \"2\", \"mbtree\": \"0\", \"me\": \"dia\", \"rc\": \"crf\", \"ref\": \"1\", \"scenecut\": \"40\", \"subme\": \"1\", \"trellis\": \"0\", \"weightp\": \"1\"}",
+      null
+    ],
+    "audio": [
+      "aac/32000/2",
+      "aac/44100/2"
+    ],
+    "c2pa": [
+      true
+    ],
+    "bpp_range": [
+      0.0709,
+      0.1472
+    ],
+    "n_samples": 2,
+    "samples": [
+      {
+        "file": "refs/bytedance__seedance-2.0/gen-vid-1792907786-gb5KkKF3YblcQVHUvv8A.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.0709,
+        "signer": "BytePlus ModelArk (海外 · ByteDance)",
+        "frames": 97
+      },
+      {
+        "file": "refs/relay/tokease/1024231354-04-Seedance_2.0-480p.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.1472,
+        "signer": "火山方舟 Volcengine Ark (国内 · 北京火山引擎)",
+        "frames": 97
+      }
+    ]
+  },
+  "seedance-2.0-fast": {
+    "encoder_tag": [
+      "Lavf58.76.100"
+    ],
+    "structure_hash": [
+      "992917250ea776a1"
+    ],
+    "codec": [
+      "h264/High"
+    ],
+    "pix_fmt": [
+      "yuv420p"
+    ],
+    "dims": [
+      "864x496"
+    ],
+    "fps": [
+      24.0
+    ],
+    "x264": [
+      "{\"8x8dct\": \"1\", \"analyse\": \"0x3:0x3\", \"aq\": \"1:1.00\", \"b_pyramid\": \"2\", \"bframes\": \"3\", \"cabac\": \"1\", \"core\": \"x264 core 164\", \"crf\": \"20.0\", \"keyint\": \"250\", \"keyint_min\": \"24\", \"lookahead_threads\": \"2\", \"mbtree\": \"0\", \"me\": \"dia\", \"rc\": \"crf\", \"ref\": \"1\", \"scenecut\": \"40\", \"subme\": \"1\", \"trellis\": \"0\", \"weightp\": \"1\"}"
+    ],
+    "audio": [
+      "aac/32000/2"
+    ],
+    "c2pa": [
+      true
+    ],
+    "bpp_range": [
+      0.1492,
+      0.1535
+    ],
+    "n_samples": 2,
+    "samples": [
+      {
+        "file": "refs/bytedance__seedance-2.0-fast/gen-vid-1792907884-Rg9iOS2uwloKKCzVcz6f.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.1535,
+        "signer": "BytePlus ModelArk (海外 · ByteDance)",
+        "frames": 97
+      },
+      {
+        "file": "refs/relay/tokease/1024231354-06-seedance2.0-fast-480p.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.1492,
+        "signer": "火山方舟 Volcengine Ark (国内 · 北京火山引擎)",
+        "frames": 97
+      }
+    ]
+  },
+  "seedance-2.0-mini": {
+    "encoder_tag": [
+      "Lavf58.76.100"
+    ],
+    "structure_hash": [
+      "992917250ea776a1"
+    ],
+    "codec": [
+      "h264/High"
+    ],
+    "pix_fmt": [
+      "yuv420p"
+    ],
+    "dims": [
+      "864x496"
+    ],
+    "fps": [
+      24.0
+    ],
+    "x264": [
+      "{\"8x8dct\": \"1\", \"analyse\": \"0x3:0x3\", \"aq\": \"1:1.00\", \"b_pyramid\": \"2\", \"bframes\": \"3\", \"cabac\": \"1\", \"core\": \"x264 core 164\", \"crf\": \"20.0\", \"keyint\": \"250\", \"keyint_min\": \"24\", \"lookahead_threads\": \"2\", \"mbtree\": \"0\", \"me\": \"dia\", \"rc\": \"crf\", \"ref\": \"1\", \"scenecut\": \"40\", \"subme\": \"1\", \"trellis\": \"0\", \"weightp\": \"1\"}"
+    ],
+    "audio": [
+      "aac/32000/2"
+    ],
+    "c2pa": [
+      true
+    ],
+    "bpp_range": [
+      0.1708,
+      0.1793
+    ],
+    "n_samples": 2,
+    "samples": [
+      {
+        "file": "refs/bytedance__seedance-2.0-mini/gen-vid-1792907881-6W6giLMfTZw2a5FoFaFx.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.1793,
+        "signer": "BytePlus ModelArk (海外 · ByteDance)",
+        "frames": 97
+      },
+      {
+        "file": "refs/relay/tokease/1024231354-05-seedance2.0-mini-480p.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.1708,
+        "signer": "火山方舟 Volcengine Ark (国内 · 北京火山引擎)",
+        "frames": 97
+      }
+    ]
+  },
+  "seedance-2.5": {
+    "encoder_tag": [
+      "Lavf58.76.100"
+    ],
+    "structure_hash": [
+      "992917250ea776a1"
+    ],
+    "codec": [
+      "h264/High"
+    ],
+    "pix_fmt": [
+      "yuv420p"
+    ],
+    "dims": [
+      "854x480"
+    ],
+    "fps": [
+      24.0
+    ],
+    "x264": [
+      "{\"8x8dct\": \"1\", \"analyse\": \"0x3:0x113\", \"aq\": \"1:1.00\", \"b_pyramid\": \"2\", \"bframes\": \"3\", \"cabac\": \"1\", \"core\": \"x264 core 164\", \"crf\": \"11.0\", \"keyint\": \"250\", \"keyint_min\": \"24\", \"lookahead_threads\": \"3\", \"mbtree\": \"1\", \"me\": \"hex\", \"rc\": \"crf\", \"rc_lookahead\": \"10\", \"ref\": \"1\", \"scenecut\": \"40\", \"subme\": \"2\", \"trellis\": \"0\", \"weightp\": \"1\"}"
+    ],
+    "audio": [
+      "aac/32000/2"
+    ],
+    "c2pa": [
+      true
+    ],
+    "bpp_range": [
+      0.3448,
+      0.9679
+    ],
+    "n_samples": 5,
+    "samples": [
+      {
+        "file": "refs/bytedance__seedance-2.5/gen-vid-1792907795-7CXrkywv646RN8Frbqkz.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.5493,
+        "signer": "BytePlus ModelArk (海外 · ByteDance)",
+        "frames": 97
+      },
+      {
+        "file": "refs/bytedance__seedance-2.5/gen-vid-1792907799-PRNXhKJH1Af9lXuLyc3T.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.9086,
+        "signer": "BytePlus ModelArk (海外 · ByteDance)",
+        "frames": 97
+      },
+      {
+        "file": "refs/bytedance__seedance-2.5/gen-vid-1792907805-1KKfmDOMU4616GKG586L.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.9679,
+        "signer": "BytePlus ModelArk (海外 · ByteDance)",
+        "frames": 97
+      },
+      {
+        "file": "refs/relay/tokease/1024231354-00-seedance2.5-480p.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.3448,
+        "signer": "火山方舟 Volcengine Ark (国内 · 北京火山引擎)",
+        "frames": 97
+      },
+      {
+        "file": "refs/relay/tokease/1024231354-01-seedance2.5-480p.mp4",
+        "label_source": "c2pa",
+        "bpp": 0.3628,
+        "signer": "火山方舟 Volcengine Ark (国内 · 北京火山引擎)",
+        "frames": 97
+      }
+    ]
+  }
+}

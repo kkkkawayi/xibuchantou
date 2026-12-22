@@ -1,0 +1,2 @@
+厂商图标取自 @lobehub/icons-static-svg 1.101.0（https://github.com/lobehub/lobe-icons），MIT License。
+图标版权与商标归各厂商所有，仅用于标识模型来源。

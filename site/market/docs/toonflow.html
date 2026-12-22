@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toonflow 接入西枢 Seedance</title>
+<meta name="description" content="在 Toonflow 无限画布里用西枢词元的 Seedance 2.0 / 2.5 生成视频：安装供应商文件、填令牌、选模型。">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1c1f23;--text2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-bg:#eff4ff;--code-bg:#0f172a;--code-text:#e2e8f0;--ok:#047857;--warn:#b45309;--warn-bg:#fff7ed;--th:#f3f4f6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}}
+:root[data-theme="dark"]{--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 64px}
+header.hero{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:20px}
+header.hero h1{margin:0 0 6px;font-size:24px}
+header.hero p{margin:0;color:var(--text2)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin-bottom:18px}
+section h2{margin:0 0 12px;font-size:19px}
+p{margin:8px 0}
+ol,ul{margin:8px 0;padding-left:22px}
+li{margin:6px 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--th);border-radius:4px;padding:1px 5px;word-break:break-all}
+pre{background:var(--code-bg);color:var(--code-text);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:10px 0}
+pre code{background:none;padding:0;color:inherit;word-break:normal}
+.link{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--accent-bg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.link code{background:none;padding:0;color:var(--accent);font-size:14px;flex:1 1 320px}
+.btn{border:1px solid var(--accent);background:var(--card);color:var(--accent);border-radius:8px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--accent);color:#fff}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--th);font-weight:600;white-space:nowrap}
+.note{background:var(--warn-bg);border-left:3px solid var(--warn);border-radius:6px;padding:10px 14px;margin:10px 0}
+.muted{color:var(--muted);font-size:13px}
+a{color:var(--accent)}
+footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>在 Toonflow 画布里用西枢 Seedance</h1>
+  <p>Toonflow 是开源的 AI 短剧 / 漫剧无限画布（剧本、分镜、角色、图片和视频节点）。装上西枢词元的供应商文件，视频节点就能直接用本站的 Seedance 2.0 / 2.5 出片，按本站价格计费。</p>
+</header>
+
+<section id="steps">
+  <h2>三步接入</h2>
+  <ol>
+    <li><b>安装 Toonflow 桌面版</b>：在 <a href="https://github.com/HBAI-Ltd/Toonflow-app/releases" target="_blank" rel="noopener">Toonflow 发布页</a> 下载对应系统的安装包（macOS / Windows / Linux）。</li>
+    <li><b>添加供应商</b>：打开「设置 → 媒体模型」，点「添加自定义媒体供应商」，在「供应商文件链接」里粘贴下面的地址并确认安装。
+      <div class="link"><code id="url">https://api.xibuchantou.com/market/docs/toonflow/xishu.ts</code><button class="btn" type="button" data-copy="url">复制</button><a class="btn" href="toonflow/xishu.ts" download="xishu.ts">下载文件</a></div>
+      <p class="muted">链接打不开时，下载文件后在同一个窗口里选择本地的 xishu.ts 导入。</p>
+    </li>
+    <li><b>填写令牌</b>：在供应商「西枢词元（西部产投）」里填 <b>API Key</b>（控制台「令牌管理」创建的 <code>sk-…</code>），「接口地址」保持 <code>https://api.xibuchantou.com</code>。之后在视频节点选择「Seedance 2.0」或「Seedance 2.5」即可生成。</li>
+  </ol>
+  <div class="note">用经销商站点的令牌时，把「接口地址」改成该站点的域名，例如 <code>https://api.你的站点.com</code>。</div>
+</section>
+
+<section id="features">
+  <h2>支持的功能</h2>
+  <div class="tbl"><table>
+    <tr><th>功能</th><th>说明</th></tr>
+    <tr><td>生成方式</td><td>文生视频、首帧、首尾帧、多参考图、参考视频、参考音频（首帧 / 尾帧不能和参考素材同时用）</td></tr>
+    <tr><td>参数</td><td>分辨率 480p / 720p / 1080p；时长 2.0 为 4–15 秒、2.5 为 4–30 秒；画面比例；是否生成声音；随机种子；固定机位</td></tr>
+    <tr><td>样片模式</td><td>仅 Seedance 2.5：打开后固定出 480p 低价样片，满意后在控制台或接口转 1080p 成片</td></tr>
+    <tr><td>素材上限</td><td>2.0：参考图 9、参考视频 3、参考音频 3；2.5：30 / 10 / 10</td></tr>
+    <tr><td>价格与余额</td><td>节点上显示预估价格（按标准价估算，以实际扣费为准）；供应商设置里可查账户余额</td></tr>
+    <tr><td>中断恢复</td><td>生成途中关掉 Toonflow，重新打开会接着等原任务，不会重复提交</td></tr>
+  </table></div>
+  <p class="muted">参考视频 / 音频会先上传到本站换成临时地址（72 小时后自动删除，单个文件不超过 30 MB）。含真人面部的参考图可能被上游审核拦截（不扣费）。</p>
+</section>
+
+<section id="price">
+  <h2>计费</h2>
+  <p>与直接调用接口完全相同，按视频 token 计费，当前普通客户为火山方舟官方价 6.5 折，代理账号 6.1 折（API 所有分辨率含 4K 统一；本工具可选 480p / 720p / 1080p）；失败任务自动全额退款。实测 Seedance 2.0、480p、16:9、4 秒约 ¥1.21 一条，带 4 秒参考视频约 ¥1.47。完整价目见 <a href="seedance-yys.html#price">接口文档第 10 节</a>。</p>
+</section>
+
+<section id="other">
+  <h2>其他工具怎么接</h2>
+  <ul>
+    <li><b>已经支持火山方舟官方写法的工具或 SDK</b>：把 base_url 改成 <code>https://api.xibuchantou.com/api/v3</code>，API Key 换成本站令牌，模型名用 <code>doubao-seedance-2-0-260128</code> / <code>doubao-seedance-2-5-260628</code>，请求体不用改。</li>
+    <li><b>支持 OpenAI 兼容接口的工具</b>：Base URL 填 <code>https://api.xibuchantou.com</code>，视频走 <code>/v1/video/generations</code>，参数写法见 <a href="seedance-yys.html">接口文档</a>。</li>
+    <li><b>LibTV</b>：画布里不能填第三方接口，用西枢的桥接工具读取视频节点、出片后写回原节点，见 <a href="libtv.html">LibTV 接入指南</a>。</li>
+  </ul>
+</section>
+
+<section id="faq">
+  <h2>常见问题</h2>
+  <div class="tbl"><table>
+    <tr><th>提示</th><th>处理</th></tr>
+    <tr><td>API Key 无效或已禁用</td><td>到控制台「令牌管理」确认令牌可用，复制完整的 <code>sk-…</code></td></tr>
+    <tr><td>余额不足</td><td>账户余额低于本次预扣额，充值后重试；预扣按「时长 × 分辨率」估算，完成后多退少补</td></tr>
+    <tr><td>等待视频超时</td><td>上游排队较长时会超过 60 分钟上限，任务仍在后台，可在控制台「任务日志」查看并下载</td></tr>
+    <tr><td>其他报错</td><td>提示末尾带「请求 ID」或「任务 ID」，把它发给客服即可定位</td></tr>
+  </table></div>
+</section>
+<footer>西枢词元 · Toonflow 接入指南 · 更新于 2026-11-26</footer>
+</div>
+<script>
+document.querySelectorAll("[data-copy]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var text = document.getElementById(b.getAttribute("data-copy")).textContent;
+    var done = function () { b.textContent = "已复制"; setTimeout(function () { b.textContent = "复制"; }, 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+  });
+});
+</script>
+</body>
+</html>
