@@ -123,7 +123,7 @@
   -H 'Content-Type: application/json' \
   -d '{"prompt":"傍晚的天台上，蜘蛛侠蹲在楼顶边缘眺望街道。"}'</pre>
     <p class="hint">返回 <code>data.findings</code>（命中的风险词、类别、原因、合规改写建议）与 <code>data.suggested_prompt</code>（最小改动后的完整提示词）。<br>
-    视频接口（<code>/v1/video/generations</code>、<code>/v1/videos</code>）返回内容审核类错误时，<code>error</code> 里也会自动附带 <code>compliance</code>（本工具地址）与 <code>suggested_prompt</code>（规则库改写后的提示词，若有改动）；异步任务失败时附 <code>compliance</code> 指引。规则摘要：<code>GET /public/compliance/rules</code>。</p>
+    视频接口（<code>/v1/video/generations</code>、<code>/v1/videos</code>）返回内容审核类错误时，<code>error</code> 里也会自动附带 <code>compliance</code>（本工具地址）与 <code>suggested_prompt</code>（规则库改写后的提示词，若有改动）；异步任务失败时附 <code>compliance</code> 指引。规则摘要：<code>GET /public/compliance/rules</code>；完整指南（可直接给其他 AI 当指令）：<a href="/market/docs/prompt-compliance.md" target="_blank" rel="noopener">/market/docs/prompt-compliance.md</a>。</p>
   </section>
 </main>
 <footer class="foot">
