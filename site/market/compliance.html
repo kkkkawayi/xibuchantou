@@ -90,10 +90,10 @@
     <textarea id="prompt" placeholder="例如：傍晚的城市天台上，蜘蛛侠蹲在楼顶边缘眺望霓虹灯下的街道。"></textarea>
     <div class="row">
       <button class="btn" id="go">检测并给出合规改写</button>
-      <label class="chk"><input type="checkbox" id="useAi" checked> 同时用 AI 检查（更全面，约 5–10 秒）</label>
+      <label class="chk"><input type="checkbox" id="useAi" checked> 同时用 AI 检查（更全面，约 5–10 秒；勾选时提示词会发给模型服务处理）</label>
     </div>
     <div class="msg" id="msg" hidden></div>
-    <p class="hint">免费使用 · 只做合规的同义 / 中性改写，<strong>不会</strong>建议谐音字、近音字、形近字、拆字、删字等规避审核的写法 · 不保存你的提示词正文。</p>
+    <p class="hint">免费使用 · 只做合规的同义 / 中性改写，<strong>不会</strong>建议谐音字、近音字、形近字、拆字、删字等规避审核的写法 · 不保存你的提示词正文（不勾选 AI 时只在规则库内匹配，不发外部）。</p>
   </section>
 
   <section class="card" id="result" hidden>
@@ -133,7 +133,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var last = null;
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function showMsg(t) { var m = $("msg"); if (t) { m.textContent = t; m.hidden = false; } else { m.hidden = true; } }
 
   function render(data) {
@@ -142,7 +142,7 @@
     $("engine").textContent = data.engine === "rules+ai" ? "规则库 + AI 检测" : "规则库检测";
     var fs = data.findings || [];
     $("findings").innerHTML = fs.map(function (f) {
-      var rk = f.risk === "ai" ? "ai" : (f.risk || "medium");
+      var rk = f.risk === "ai" ? "ai" : (f.risk === "high" || f.risk === "medium" || f.risk === "low" ? f.risk : "medium");
       var rl = rk === "high" ? "高风险" : rk === "medium" ? "中风险" : rk === "low" ? "低风险" : "AI 提示";
       return '<li class="finding"><div class="l1"><span class="term">' + esc(f.term) + '</span>' +
         '<span class="risk ' + rk + '">' + rl + '</span>' +

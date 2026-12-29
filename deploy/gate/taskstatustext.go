@@ -37,8 +37,9 @@ func taskErrorHint(code, msg string) string {
 	s := strings.ToLower(code + " " + msg)
 	switch {
 	case strings.Contains(s, "sensitivecontent") || strings.Contains(s, "policyviolation") ||
-		(strings.Contains(s, "sensitive") && strings.Contains(s, "content")):
-		return "内容安全审核未通过（提示词 / 图片 / 视频），本次预扣会全退；请修改内容后重试"
+		strings.Contains(s, "sensitive") || strings.Contains(s, "色情词") || strings.Contains(s, "不允许生成") ||
+		strings.Contains(s, "违禁") || strings.Contains(s, "审核未通过"):
+		return "内容安全审核未通过（提示词 / 图片 / 视频），本次预扣会全退；请修改内容后重试（可用 Prompt 合规助手获取合规改写）"
 	case strings.Contains(s, "tasktypeconstraint"):
 		return "该任务类型与参数组合不被支持（例如视频编辑要求比例 / 时长跟随原视频），请调整参数"
 	case strings.Contains(s, "unsupportedresolution") ||

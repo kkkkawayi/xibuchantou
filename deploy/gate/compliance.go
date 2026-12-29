@@ -105,7 +105,9 @@ func isSensitiveErrorText(body []byte) bool {
 	s := strings.ToLower(string(body))
 	return strings.Contains(s, "sensitive") || strings.Contains(s, "policyviolation") ||
 		strings.Contains(s, "content safety") || strings.Contains(s, "copyright") ||
-		strings.Contains(s, "内容审核") || strings.Contains(s, "敏感") || strings.Contains(s, "版权")
+		strings.Contains(s, "内容审核") || strings.Contains(s, "敏感") || strings.Contains(s, "版权") ||
+		strings.Contains(s, "色情") || strings.Contains(s, "不允许生成") || strings.Contains(s, "违禁") ||
+		strings.Contains(s, "违规") || strings.Contains(s, "审核未通过")
 }
 
 // complianceSuggested 调 monitor 的规则库接口，返回合规改写后的 prompt；失败/无改动返回 ""。
@@ -154,7 +156,7 @@ func addComplianceSuggestion(body []byte, prompt string) []byte {
 		return body
 	}
 	var e map[string]json.RawMessage
-	if raw, ok := top["error"]; !ok || json.Unmarshal(raw, &e) != nil {
+	if raw, ok := top["error"]; !ok || json.Unmarshal(raw, &e) != nil || e == nil {
 		return body
 	}
 	if _, exists := e["compliance"]; exists {
@@ -212,7 +214,7 @@ func addAsyncComplianceHint(body []byte) []byte {
 		if json.Unmarshal(raw, &d) == nil {
 			if rawErr, has := d["error"]; has {
 				var e map[string]json.RawMessage
-				if json.Unmarshal(rawErr, &e) == nil {
+				if json.Unmarshal(rawErr, &e) == nil && e != nil {
 					if _, exists := e["compliance"]; !exists {
 						e["compliance"] = cb
 						if nb, err := encodeJSON(e); err == nil {
@@ -231,7 +233,7 @@ func addAsyncComplianceHint(body []byte) []byte {
 	}
 	// 形状二：顶层 error 对象（/v1/videos/{id} 等）
 	var e map[string]json.RawMessage
-	if rawErr, ok := top["error"]; ok && json.Unmarshal(rawErr, &e) == nil {
+	if rawErr, ok := top["error"]; ok && json.Unmarshal(rawErr, &e) == nil && e != nil {
 		if _, exists := e["compliance"]; !exists {
 			e["compliance"] = cb
 			if nb, err := encodeJSON(e); err == nil {

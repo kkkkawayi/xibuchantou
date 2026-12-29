@@ -1149,6 +1149,10 @@ def _err_obj(d, default):
         out["upstream_request_id"] = e["request_id"]
     if e.get("upstream_code"):
         out["upstream_code"] = e["upstream_code"]
+    # 2026-12-30：把闸门补的合规提示（compliance / suggested_prompt）透传给火山原生写法客户端
+    for k in ("compliance", "suggested_prompt"):
+        if e.get(k) is not None:
+            out[k] = e[k]
     _log_err("vtask", "-", out["code"], "param=%s" % out["param"])
     return {"error": out}
 
@@ -1265,7 +1269,8 @@ def _compliance_meta():
             "message": "把提示词贴到 Prompt 合规助手（免费）可得到合规的最小改动改写建议"}
 
 
-_SENSITIVE_WORDS = ("sensitive", "policyviolation", "copyright", "content safety", "内容审核", "敏感", "版权", "色情")
+_SENSITIVE_WORDS = ("sensitive", "policyviolation", "copyright", "content safety", "内容审核", "敏感", "版权",
+                    "色情", "不允许生成", "违禁", "违规", "审核未通过")
 
 
 def _attach_compliance_hint(out):

@@ -75,6 +75,7 @@ server {
     location ^~ /public/ {
         limit_req zone=console burst=20 nodelay;
         proxy_pass {{MONITOR}};
+        include /etc/nginx/conf.d/security-headers.inc;
     }
     # 系统公告（控制台后台设置的那条），首页铃铛用
     location = /api/notice {
@@ -325,6 +326,14 @@ server {
         add_header Access-Control-Allow-Origin "*" always;
     }
     # 模型接口文档（静态说明页 + PDF）：首页是沙箱 iframe（null 源），文档抽屉再嵌一层，SAMEORIGIN 会被浏览器拦，所以这里不发 X-Frame-Options
+    # Prompt 合规指南：.md 用 text/markdown 返回（浏览器里直接看，而不是当附件下载）
+    location = /market/docs/prompt-compliance.md {
+        alias /srv/site/market/docs/prompt-compliance.md;
+        default_type text/markdown;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache";
+        add_header Access-Control-Allow-Origin "*" always;
+    }
     location ^~ /market/docs/ {
         alias /srv/site/market/docs/;
         add_header X-Content-Type-Options "nosniff" always;
@@ -359,7 +368,11 @@ server {
     location ^~ /public/ {
         limit_req zone=console burst=20 nodelay;
         proxy_pass {{MONITOR}};
+        include /etc/nginx/conf.d/security-headers.inc;
         add_header Access-Control-Allow-Origin "*" always;
+        add_header Access-Control-Allow-Methods "GET, POST, OPTIONS" always;
+        add_header Access-Control-Allow-Headers "Content-Type, Authorization" always;
+        if ($request_method = OPTIONS) { return 204; }
     }
     # 素材库（火山方舟 Asset API 写法，?Action=…&Version=2024-01-01）：monitor 用客户令牌鉴权、按账号隔离后透传上游素材库
     # 使用日志列表：monitor 转给 new-api 后在视频任务记录里补「任务 ID / 官方任务 ID」（对账用），失败时原样返回
