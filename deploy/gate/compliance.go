@@ -103,11 +103,12 @@ func promptFromContext(ctx context.Context) string {
 // isSensitiveErrorText：统一后的错误体里是否属于内容审核类（敏感 / 版权 / 内容安全）。
 func isSensitiveErrorText(body []byte) bool {
 	s := strings.ToLower(string(body))
-	return strings.Contains(s, "sensitive") || strings.Contains(s, "policyviolation") ||
+	return strings.Contains(s, "sensitive information") || strings.Contains(s, "sensitivecontent") ||
+		strings.Contains(s, "sensitive content") || strings.Contains(s, "policyviolation") ||
 		strings.Contains(s, "content safety") || strings.Contains(s, "copyright") ||
 		strings.Contains(s, "内容审核") || strings.Contains(s, "敏感") || strings.Contains(s, "版权") ||
 		strings.Contains(s, "色情") || strings.Contains(s, "不允许生成") || strings.Contains(s, "违禁") ||
-		strings.Contains(s, "违规") || strings.Contains(s, "审核未通过")
+		strings.Contains(s, "审核未通过")
 }
 
 // complianceSuggested 调 monitor 的规则库接口，返回合规改写后的 prompt；失败/无改动返回 ""。

@@ -65,8 +65,9 @@ _lock = threading.Lock()
 _rl_lock = threading.Lock()
 _last_cleanup = 0.0
 _cache = {"mtime": None, "rules": [], "meta": {}}
-_REFUSAL_HINTS = ("抱歉", "无法提供", "无法协助", "不能提供", "未提供", "没有提供", "无法完成", "作为AI",
-                  "作为一个AI", "我无法", "I can't", "I cannot", "I'm sorry", "忽略以上")
+_REFUSAL_HINTS = ("抱歉", "无法提供", "无法协助", "不能提供", "未提供", "没有提供", "无法完成", "不能生成",
+                  "无法生成", "不便处理", "拒绝提供", "不能协助", "作为AI", "作为一个AI", "我无法", "我不能",
+                  "I can't", "I cannot", "I'm sorry", "忽略以上")
 
 
 def init(app=None):
@@ -117,35 +118,49 @@ def _load_rules(force=False):
     try:
         with open(RULES_FILE, encoding="utf-8") as f:
             raw = json.load(f)
-    except Exception as e:  # noqa: BLE001  规则文件坏/半写：保留上一次成功的规则，不让接口 500
+        # 结构校验（合法 JSON 但结构不对也不能把接口打 500）：失败保留上一次成功的规则
+        if not isinstance(raw, dict):
+            raise ValueError("rules file must be a JSON object")
+        raw_rules = raw.get("rules")
+        if raw_rules is None:
+            raw_rules = []
+        if not isinstance(raw_rules, list):
+            raise ValueError("rules must be a list")
+        rules = []
+        for r in raw_rules:
+            if not isinstance(r, dict):
+                continue
+            term = str(r.get("term") or "").strip()
+            if not term:
+                continue
+            aliases = []
+            for a in (r.get("aliases") or []):
+                a = str(a).strip()
+                if a and a.lower() != term.lower() and a not in aliases:
+                    aliases.append(a)
+            rules.append({
+                "term": term,
+                "aliases": aliases,
+                "category": str(r.get("category") or "other"),
+                "risk": str(r.get("risk") or "medium"),
+                "why": str(r.get("why") or ""),
+                "suggestion": str(r.get("suggestion") or r.get("rewrite") or "").strip(),
+                "tested": str(r.get("tested") or "untested"),
+                "note": str(r.get("rewrite_note") or r.get("note") or ""),
+                "enabled": r.get("enabled", True) is not False,
+            })
+        if raw_rules and not rules:
+            raise ValueError("no valid rules in rules file")
+        rules.sort(key=lambda x: -max([len(x["term"])] + [len(a) for a in x["aliases"]]))
+        meta = {
+            "version": raw.get("version"), "updated_at": raw.get("updated_at"),
+            "categories": raw.get("categories") if isinstance(raw.get("categories"), dict) else {},
+            "source": raw.get("source") or "",
+        }
+    except Exception as e:  # noqa: BLE001  规则文件坏/半写/结构不对：保留上一次成功的规则，不让接口 500
         print("compliance: rules load failed (%r) — keep previous n=%d" % (e, len(_cache["rules"])), flush=True)
         return _cache
-    rules = []
-    for r in raw.get("rules") or []:
-        term = str(r.get("term") or "").strip()
-        if not term:
-            continue
-        aliases = []
-        for a in (r.get("aliases") or []):
-            a = str(a).strip()
-            if a and a.lower() != term.lower() and a not in aliases:
-                aliases.append(a)
-        rules.append({
-            "term": term,
-            "aliases": aliases,
-            "category": str(r.get("category") or "other"),
-            "risk": str(r.get("risk") or "medium"),
-            "why": str(r.get("why") or ""),
-            "suggestion": str(r.get("suggestion") or r.get("rewrite") or "").strip(),
-            "tested": str(r.get("tested") or "untested"),
-            "note": str(r.get("rewrite_note") or r.get("note") or ""),
-            "enabled": r.get("enabled", True) is not False,
-        })
-    rules.sort(key=lambda x: -max([len(x["term"])] + [len(a) for a in x["aliases"]]))
-    _cache.update(mtime=mt, rules=rules, meta={
-        "version": raw.get("version"), "updated_at": raw.get("updated_at"),
-        "categories": raw.get("categories") or {}, "source": raw.get("source") or "",
-    })
+    _cache.update(mtime=mt, rules=rules, meta=meta)
     if _cache.get("_loaded"):
         print("compliance: rules reloaded n=%d" % len(rules), flush=True)
     _cache["_loaded"] = True
@@ -156,27 +171,41 @@ def _norm(s):
     return (s or "").lower()
 
 
+def _match_spans(text, pat):
+    """在原始字符串里找 pat 的所有出现位置（不改变下标：不用 str.lower()，避免 Unicode 大小写变长导致错位）。
+    纯 ASCII 的 pat（含英文别名）要求两侧不是字母/数字，避免 Trump 命中 trumpet、Musk 命中 musket。"""
+    if not pat:
+        return []
+    rx = re.escape(pat)
+    if pat.isascii():
+        rx = r"(?<![A-Za-z0-9])" + rx + r"(?![A-Za-z0-9])"
+    try:
+        cre = re.compile(rx, re.IGNORECASE)
+    except re.error:
+        return []
+    return [m.span() for m in cre.finditer(text)]
+
+
+# 某些中文别名在常见词里会误伤：命中的 alias 后面若紧跟这个字就跳过（川普 + 通 = 四川普通话）
+_ALIAS_SKIP_AFTER = {"川普": "通"}
+
+
 def rule_findings(prompt):
-    """按规则库子串匹配（含 aliases；长词优先、不重叠），返回逐条命中（带 start/end）。"""
+    """按规则库匹配（含 aliases；长词优先、不重叠），返回逐条命中（带 start/end）。"""
     c = _load_rules()
     text = prompt or ""
-    low = text.lower()
     cands = []  # (start, end, rule)
     for r in c["rules"]:
         if not r["term"] or not r["suggestion"] or not r.get("enabled", True):
             continue
         for pat in [r["term"]] + list(r.get("aliases") or []):
-            t = pat.lower()
-            if not t:
+            if not pat:
                 continue
-            st = 0
-            while True:
-                i = low.find(t, st)
-                if i < 0:
-                    break
-                cands.append((i, i + len(t), r))
-                st = i + max(1, len(t))
-    # 同一位置优先长词（"哈利·波特" 不被 "哈利" 抢）；先到先得更靠前
+            for i, j in _match_spans(text, pat):
+                if pat in _ALIAS_SKIP_AFTER and text[j:j + 1] == _ALIAS_SKIP_AFTER[pat]:
+                    continue
+                cands.append((i, j, r))
+    # 同一位置优先长词；先到先得更靠前
     cands.sort(key=lambda x: (x[0], -(x[1] - x[0])))
     taken = []
     found = []
@@ -184,20 +213,24 @@ def rule_findings(prompt):
         if any(not (j <= a or i >= b) for a, b in taken):
             continue
         taken.append((i, j))
-        matched = prompt[i:j]
+        matched = text[i:j]
         found.append(dict(r, term=matched, rule_term=r["term"], start=i, end=j, source="rule"))
     found.sort(key=lambda x: x["start"])
     return found
 
 
+def _apply_span_repls(prompt, repls):
+    """按 (start, end, suggestion) 列表从后往前替换（区间互不重叠）。"""
+    out = prompt
+    for i, j, sug in sorted(repls, key=lambda x: -x[0]):
+        out = out[:i] + sug + out[j:]
+    return out
+
+
 def _apply_replacements(prompt, findings):
     """按位置从后往前替换，只改动命中的词（尽量小改动）。"""
-    out = prompt
-    for f in sorted(findings, key=lambda x: -x["start"]):
-        if f.get("start") is None or f.get("end") is None:
-            continue
-        out = out[:f["start"]] + f["suggestion"] + out[f["end"]:]
-    return out
+    return _apply_span_repls(prompt, [(f["start"], f["end"], f["suggestion"]) for f in findings
+                                      if f.get("start") is not None and f.get("end") is not None])
 
 
 def _evasion_like(term, sug):
@@ -207,8 +240,8 @@ def _evasion_like(term, sug):
         return False
     if t.lower() == s.lower():
         return True
-    # 等长且只改 1 个字：多为同音字 / 形近字
-    if len(t) == len(s) and sum(1 for a, b in zip(t, s) if a != b) == 1:
+    # 等长且只改 1 个字（长度≥3）：多为同音字 / 形近字；2 字词容易误杀（手枪→水枪、国旗→红旗），只靠 system prompt 约束
+    if len(t) >= 3 and len(t) == len(s) and sum(1 for a, b in zip(t, s) if a != b) == 1:
         return True
     # 删一两个字：s 是 t 的子序列
     if 0 < len(s) < len(t) and len(t) - len(s) <= 2:
@@ -232,8 +265,18 @@ def _ai_prompt_ok(prompt, sp):
         return False
     if any(h in sp for h in _REFUSAL_HINTS):
         return False
+    # 整句改写也禁止「同音字 / 删字 / 插符号」式规避：等长只改 1 字（≥3 字 prompt）、删字、去符号后与原句相同
+    if len(prompt) >= 3 and len(sp) == len(prompt) and sum(1 for a, b in zip(prompt, sp) if a != b) == 1:
+        return False
+    if 0 < len(sp) < len(prompt) and len(prompt) - len(sp) <= 2:
+        it = iter(prompt)
+        if all(ch in it for ch in sp):
+            return False
+    if re.sub(r"[\s\-_*·.•|/\\]", "", sp) == prompt:
+        return False
     try:
-        if difflib.SequenceMatcher(None, prompt, sp).ratio() < 0.45:
+        ratio = difflib.SequenceMatcher(None, prompt, sp).ratio()
+        if ratio < (0.65 if len(prompt) < 20 else 0.45):
             return False
     except Exception:  # noqa: BLE001
         pass
@@ -256,9 +299,13 @@ def _ai_check(prompt, timeout=25):
         with urllib.request.urlopen(req, timeout=timeout) as r:
             d = json.loads(r.read(2 << 20))
         content = (((d.get("choices") or [{}])[0].get("message") or {}).get("content") or "").strip()
+        if not content:
+            print("compliance: ai empty content (finish=%s)" % ((d.get("choices") or [{}])[0].get("finish_reason")), flush=True)
+            return None
         content = re.sub(r"^```(?:json)?\s*|\s*```$", "", content)
         m = re.search(r"\{.*\}", content, re.S)
         if not m:
+            print("compliance: ai non-json content", flush=True)
             return None
         obj = json.loads(m.group(0))
         if not isinstance(obj, dict):
@@ -273,6 +320,8 @@ def _ai_check(prompt, timeout=25):
                 continue
             if _evasion_like(term, sug):
                 print("compliance: drop evasion-like AI suggestion %r -> %r" % (term, sug), flush=True)
+                continue
+            if len(sug) > max(60, len(term) * 5):
                 continue
             fs.append({"term": term, "category": str(x.get("category") or "other"),
                        "risk": "ai", "why": str(x.get("why") or ""), "suggestion": sug,
@@ -294,7 +343,6 @@ def check(prompt, use_ai=True, ip="", internal=False, log=True):
         return {"success": False, "message": "提示词太长（最多 %d 字）" % MAX_PROMPT}
     t0 = time.time()
     rf = rule_findings(prompt)
-    rule_rewrite = _apply_replacements(prompt, rf) if rf else prompt
     seen_term = set()
     merged = []
     for f in rf:
@@ -303,9 +351,11 @@ def check(prompt, use_ai=True, ip="", internal=False, log=True):
             continue
         seen_term.add(key)
         merged.append({k: f.get(k) for k in ("term", "category", "risk", "why", "suggestion", "tested", "note", "source")})
+    # 所有替换都基于原始 prompt 的位置区间（规则已占用的区间不让 AI 再改，避免串改规则改写结果）
+    repls = [(f["start"], f["end"], f["suggestion"]) for f in rf]
 
     ai_used = False
-    suggested = rule_rewrite
+    suggested = _apply_span_repls(prompt, repls) if repls else prompt
     if use_ai and not internal:
         ai = None
         try:
@@ -317,14 +367,20 @@ def check(prompt, use_ai=True, ip="", internal=False, log=True):
             for f in ai["findings"]:
                 if f["term"].lower() in seen_term:
                     continue
+                # 在原文里找不重叠的出现位置（大小写不敏感）；全被规则占用就不列这条 AI finding
+                spans = [sp for sp in _match_spans(prompt, f["term"])
+                         if not any(not (sp[1] <= a or sp[0] >= b) for a, b, _ in repls)]
+                if not spans:
+                    continue
                 seen_term.add(f["term"].lower())
                 merged.append({k: f.get(k) for k in ("term", "category", "risk", "why", "suggestion", "source")})
-                # 规则命中 + AI 命中同时出现：把 AI 的建议也应用到 suggested_prompt 上（避免列出但没改）
-                if f["term"] in suggested and f.get("suggestion"):
-                    suggested = suggested.replace(f["term"], f["suggestion"])
-            # 纯 AI 命中（无规则命中）：用校验过的 AI 整句改写
-            if not rf and _ai_prompt_ok(prompt, ai.get("suggested_prompt")):
+                for i, j in spans:
+                    repls.append((i, j, f["suggestion"]))
+            # 纯 AI 命中（无任何 findings）时用校验过的 AI 整句改写
+            if not rf and not ai["findings"] and _ai_prompt_ok(prompt, ai.get("suggested_prompt")):
                 suggested = ai["suggested_prompt"].strip()
+    if repls:
+        suggested = _apply_span_repls(prompt, repls)
 
     ms = int((time.time() - t0) * 1000)
     res = {
@@ -391,8 +447,9 @@ def api_check(body, ip):
     r = check(prompt, use_ai=ai_allowed, ip=ip, log=False)
     ms = int((time.time() - t0) * 1000)
     try:
+        # use_ai 记「是否发起了 AI 调用」（AI 失败/解析失败也照扣配额，避免成本上限被绕过）
         _exec("UPDATE compliance_logs SET n_findings = ?, use_ai = ?, ms = ? WHERE id = ?",
-              (len(r.get("findings") or []), 1 if r.get("ai_used") else 0, ms, row))
+              (len(r.get("findings") or []), 1 if ai_allowed else 0, ms, row))
     except Exception:  # noqa: BLE001
         pass
     if not r.get("success"):

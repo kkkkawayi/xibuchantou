@@ -1077,8 +1077,9 @@ _TASK_STATUS_TEXT = {
 def _task_error_hint(code, msg):
     """把常见的视频任务失败原因翻成可操作的中文提示（附在 error.hint）。"""
     s = ("%s %s" % (code or "", msg or "")).lower()
-    if "sensitivecontent" in s or "policyviolation" in s or ("sensitive" in s and "content" in s):
-        return "内容安全审核未通过（提示词 / 图片 / 视频），本次预扣会全退；请修改内容后重试"
+    if ("sensitivecontent" in s or "policyviolation" in s or "sensitive information" in s or "sensitive content" in s
+            or "色情词" in s or "不允许生成" in s or "违禁" in s or "审核未通过" in s):
+        return "内容安全审核未通过（提示词 / 图片 / 视频），本次预扣会全退；请修改内容后重试（可用 Prompt 合规助手获取合规改写）"
     if "tasktypeconstraint" in s:
         return "该任务类型与参数组合不被支持（例如视频编辑要求比例 / 时长跟随原视频），请调整参数"
     if "unsupportedresolution" in s or ("resolution" in s and ("not support" in s or "unsupported" in s)):
@@ -1150,7 +1151,7 @@ def _err_obj(d, default):
     if e.get("upstream_code"):
         out["upstream_code"] = e["upstream_code"]
     # 2026-12-30：把闸门补的合规提示（compliance / suggested_prompt）透传给火山原生写法客户端
-    for k in ("compliance", "suggested_prompt"):
+    for k in ("compliance", "suggested_prompt", "hint"):
         if e.get(k) is not None:
             out[k] = e[k]
     _log_err("vtask", "-", out["code"], "param=%s" % out["param"])
@@ -1269,8 +1270,8 @@ def _compliance_meta():
             "message": "把提示词贴到 Prompt 合规助手（免费）可得到合规的最小改动改写建议"}
 
 
-_SENSITIVE_WORDS = ("sensitive", "policyviolation", "copyright", "content safety", "内容审核", "敏感", "版权",
-                    "色情", "不允许生成", "违禁", "违规", "审核未通过")
+_SENSITIVE_WORDS = ("sensitive information", "sensitivecontent", "sensitive content", "policyviolation",
+                    "copyright", "content safety", "内容审核", "敏感", "版权", "色情", "不允许生成", "违禁", "审核未通过")
 
 
 def _attach_compliance_hint(out):
