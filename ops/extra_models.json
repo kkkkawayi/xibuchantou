@@ -3,7 +3,7 @@
  "models": [
   {
    "name": "doubao-seedance-2-0-260128",
-   "upstream": "doubao-seedance-2-0-ndyjy4",
+   "upstream": "doubao-seedance-2-0-s1-nd",
    "kind": "volc-seedance-video",
    "category": "video",
    "tags": [
@@ -82,21 +82,21 @@
    "gate": {
     "fill": true,
     "default_duration": 5,
-    "note": "按 price_guard 动态定价：yys 渠道全接 t 组（ndyjy4）；成本按 6 折（门户 6.2 折 + 返点等价 6 折，p 组同价）→ 全部档位 普通 6.5 折 / 代理 6.1 折（含 4K、含视频输入）。",
+    "note": "按 price_guard 动态定价：yys 渠道 ND 线路（seedance | p）；成本 5.8 折 + 7/3 个点 → 普通 6.5 折 / 代理 6.1 折（所有分辨率含 4K、含视频输入统一；ND 线路原生支持 4K）。",
     "draft": false
    },
    "channel": {
     "name": "运营商.yys2·Seedance 2.0",
     "type": 45,
     "base_url": "http://gate:8081",
-    "key_file": "/etc/relay/t4k.env",
+    "key_file": "/etc/relay/nd.env",
     "tag": "yys",
     "priority": 10
    }
   },
   {
    "name": "doubao-seedance-2-5-260628",
-   "upstream": "doubao-seedance-2-5-ndyjy4",
+   "upstream": "doubao-seedance-2-5-s1-nd",
    "kind": "volc-seedance-video",
    "category": "video",
    "tags": [
@@ -175,14 +175,319 @@
    "gate": {
     "fill": true,
     "default_duration": 0,
-    "note": "4k 走官转（t 组）已实测可出片；官方 4K 价 31/19 元/M（火山方舟价格页，2026-12-16 核对）。yys 渠道全接 t 组（ndyjy4）；成本按 6 折（6.2 折 + 返点等价 6 折）→ 全部档位 普通 6.5 / 代理 6.1 折（含 4K、含视频输入）。",
+    "note": "4k 走 ND 线路原生出片；官方 4K 价 31/19 元/M（火山方舟价格页，2026-12-16 核对）。yys 渠道 ND 线路（seedance | p）；成本 5.8 折 + 7/3 个点 → 普通 6.5 折 / 代理 6.1 折（含 4K、含视频输入）。",
     "draft": true
    },
    "channel": {
     "name": "运营商.yys2·Seedance 2.5",
     "type": 45,
     "base_url": "http://gate:8081",
-    "key_file": "/etc/relay/t4k.env",
+    "key_file": "/etc/relay/nd.env",
+    "tag": "yys",
+    "priority": 10
+   }
+  },
+  {
+   "name": "doubao-seedance-2-0-mini-260615",
+   "upstream": "doubao-seedance-2-0-mini-nd",
+   "kind": "volc-seedance-video",
+   "category": "video",
+   "tags": [
+    "视频"
+   ],
+   "vendor": "字节跳动",
+   "vendor_en": "ByteDance",
+   "desc": "Seedance 2.0-mini 文生视频 / 图生视频，火山方舟官方线路，支持 480p / 720p，按视频 token 计费",
+   "desc_en": "Seedance 2.0-mini text/image-to-video via Volcano Ark (480p/720p), billed per video token",
+   "endpoint": [
+    "POST",
+    "/v1/video/generations"
+   ],
+   "resolutions": [
+    "480p",
+    "720p"
+   ],
+   "route": {
+    "slug": "yys",
+    "supplier": "聚合平台",
+    "latency_ms": 0,
+    "auto": true,
+    "timed": false,
+    "unit": "M tokens",
+    "price_per_m": 14.95,
+    "per_m_tiers": {
+     "480p": 14.95,
+     "720p": 14.95
+    },
+    "official_per_m": 23.0,
+    "official_per_m_tiers": {
+     "480p": 23.0,
+     "720p": 23.0
+    },
+    "per_m_tiers_video": {
+     "480p": 9.1,
+     "720p": 9.1
+    },
+    "official_per_m_tiers_video": {
+     "480p": 14.0,
+     "720p": 14.0
+    },
+    "agent_per_m_tiers": {
+     "480p": 14.03,
+     "720p": 14.03
+    },
+    "agent_per_m_tiers_video": {
+     "480p": 8.54,
+     "720p": 8.54
+    }
+   },
+   "est": 1.628055,
+   "aliases": [
+    "doubao-seedance-2-0-mini-260615/yys"
+   ],
+   "docs_url": "/market/docs/seedance-yys.html",
+   "gate": {
+    "fill": true,
+    "default_duration": 5,
+    "note": "按 price_guard 动态定价：yys 渠道 ND 线路（seedance | p，480p/720p）；成本 5.8 折 + 7/3 个点 → 普通 6.5 折 / 代理 6.1 折。",
+    "draft": false
+   },
+   "channel": {
+    "name": "运营商.yys2·Seedance 2.0-mini",
+    "type": 45,
+    "base_url": "http://gate:8081",
+    "key_file": "/etc/relay/nd.env",
+    "tag": "yys",
+    "priority": 10
+   }
+  },
+  {
+   "name": "doubao-seedance-2-0-fast-260128",
+   "upstream": "doubao-seedance-2-0-fast-nd",
+   "kind": "volc-seedance-video",
+   "category": "video",
+   "tags": [
+    "视频"
+   ],
+   "vendor": "字节跳动",
+   "vendor_en": "ByteDance",
+   "desc": "Seedance 2.0-fast 文生视频 / 图生视频，火山方舟官方线路，支持 480p / 720p，按视频 token 计费",
+   "desc_en": "Seedance 2.0-fast text/image-to-video via Volcano Ark (480p/720p), billed per video token",
+   "endpoint": [
+    "POST",
+    "/v1/video/generations"
+   ],
+   "resolutions": [
+    "480p",
+    "720p"
+   ],
+   "route": {
+    "slug": "yys",
+    "supplier": "聚合平台",
+    "latency_ms": 0,
+    "auto": true,
+    "timed": false,
+    "unit": "M tokens",
+    "price_per_m": 24.05,
+    "per_m_tiers": {
+     "480p": 24.05,
+     "720p": 24.05
+    },
+    "official_per_m": 37.0,
+    "official_per_m_tiers": {
+     "480p": 37.0,
+     "720p": 37.0
+    },
+    "per_m_tiers_video": {
+     "480p": 14.3,
+     "720p": 14.3
+    },
+    "official_per_m_tiers_video": {
+     "480p": 22.0,
+     "720p": 22.0
+    },
+    "agent_per_m_tiers": {
+     "480p": 22.57,
+     "720p": 22.57
+    },
+    "agent_per_m_tiers_video": {
+     "480p": 13.42,
+     "720p": 13.42
+    }
+   },
+   "est": 2.619045,
+   "aliases": [
+    "doubao-seedance-2-0-fast-260128/yys"
+   ],
+   "docs_url": "/market/docs/seedance-yys.html",
+   "gate": {
+    "fill": true,
+    "default_duration": 5,
+    "note": "按 price_guard 动态定价：yys 渠道 ND 线路（seedance | p，480p/720p）；成本 5.8 折 + 7/3 个点 → 普通 6.5 折 / 代理 6.1 折。",
+    "draft": false
+   },
+   "channel": {
+    "name": "运营商.yys2·Seedance 2.0-fast",
+    "type": 45,
+    "base_url": "http://gate:8081",
+    "key_file": "/etc/relay/nd.env",
+    "tag": "yys",
+    "priority": 10
+   }
+  },
+  {
+   "name": "doubao-seedance-2-5-flash-261115",
+   "upstream": "doubao-seedance-2-5-flash-nd",
+   "kind": "volc-seedance-video",
+   "category": "video",
+   "tags": [
+    "视频"
+   ],
+   "vendor": "字节跳动",
+   "vendor_en": "ByteDance",
+   "desc": "Seedance 2.5-flash 文生视频 / 图生视频，火山方舟官方线路，支持 480p / 720p，按视频 token 计费",
+   "desc_en": "Seedance 2.5-flash text/image-to-video via Volcano Ark (480p/720p), billed per video token",
+   "endpoint": [
+    "POST",
+    "/v1/video/generations"
+   ],
+   "resolutions": [
+    "480p",
+    "720p"
+   ],
+   "route": {
+    "slug": "yys",
+    "supplier": "聚合平台",
+    "latency_ms": 0,
+    "auto": true,
+    "timed": false,
+    "unit": "M tokens",
+    "price_per_m": 29.9,
+    "per_m_tiers": {
+     "480p": 29.9,
+     "720p": 29.9
+    },
+    "official_per_m": 46.0,
+    "official_per_m_tiers": {
+     "480p": 46.0,
+     "720p": 46.0
+    },
+    "per_m_tiers_video": {
+     "480p": 18.2,
+     "720p": 18.2
+    },
+    "official_per_m_tiers_video": {
+     "480p": 28.0,
+     "720p": 28.0
+    },
+    "agent_per_m_tiers": {
+     "480p": 28.06,
+     "720p": 28.06
+    },
+    "agent_per_m_tiers_video": {
+     "480p": 17.08,
+     "720p": 17.08
+    }
+   },
+   "est": 3.25611,
+   "aliases": [
+    "doubao-seedance-2-5-flash-261115/yys"
+   ],
+   "docs_url": "/market/docs/seedance-yys.html",
+   "gate": {
+    "fill": true,
+    "default_duration": 0,
+    "note": "按 price_guard 动态定价：yys 渠道 ND 线路（seedance | p，480p/720p）；成本 5.8 折 + 7/3 个点 → 普通 6.5 折 / 代理 6.1 折。",
+    "draft": false,
+    "output_format": true
+   },
+   "channel": {
+    "name": "运营商.yys2·Seedance 2.5-flash",
+    "type": 45,
+    "base_url": "http://gate:8081",
+    "key_file": "/etc/relay/nd.env",
+    "tag": "yys",
+    "priority": 10
+   }
+  },
+  {
+   "name": "doubao-seedance-2-6-261215",
+   "upstream": "doubao-seedance-2-6-nd",
+   "kind": "volc-seedance-video",
+   "category": "video",
+   "tags": [
+    "视频"
+   ],
+   "vendor": "字节跳动",
+   "vendor_en": "ByteDance",
+   "desc": "Seedance 2.6 文生视频 / 图生视频，火山方舟官方线路，支持 720p / 1080p / 4K，按视频 token 计费",
+   "desc_en": "Seedance 2.6 text/image-to-video via Volcano Ark (720p/1080p/4K), billed per video token",
+   "endpoint": [
+    "POST",
+    "/v1/video/generations"
+   ],
+   "resolutions": [
+    "720p",
+    "1080p",
+    "2160p"
+   ],
+   "route": {
+    "slug": "yys",
+    "supplier": "聚合平台",
+    "latency_ms": 0,
+    "auto": true,
+    "timed": false,
+    "unit": "M tokens",
+    "price_per_m": 50.4,
+    "per_m_tiers": {
+     "720p": 50.4,
+     "1080p": 55.44,
+     "4k": 22.32
+    },
+    "official_per_m": 70.0,
+    "official_per_m_tiers": {
+     "720p": 70.0,
+     "1080p": 77.0,
+     "4k": 31.0
+    },
+    "per_m_tiers_video": {
+     "720p": 30.24,
+     "1080p": 33.12,
+     "4k": 13.68
+    },
+    "official_per_m_tiers_video": {
+     "720p": 42.0,
+     "1080p": 46.0,
+     "4k": 19.0
+    },
+    "agent_per_m_tiers": {
+     "720p": 47.6,
+     "1080p": 52.36,
+     "4k": 21.08
+    },
+    "agent_per_m_tiers_video": {
+     "720p": 28.56,
+     "1080p": 31.28,
+     "4k": 12.92
+    }
+   },
+   "est": 6.037416,
+   "aliases": [
+    "doubao-seedance-2-6-261215/yys"
+   ],
+   "docs_url": "/market/docs/seedance-yys.html",
+   "gate": {
+    "fill": true,
+    "default_duration": 0,
+    "note": "按 price_guard 动态定价：yys 渠道 ND 线路（seedance | p，2.6 成本 6.5 折）→ 普通 7.2 折 / 代理 6.8 折（所有分辨率含 4K、含视频输入统一）；不支持 480p 与样片模式。",
+    "draft": false,
+    "output_format": true
+   },
+   "channel": {
+    "name": "运营商.yys2·Seedance 2.6",
+    "type": 45,
+    "base_url": "http://gate:8081",
+    "key_file": "/etc/relay/nd.env",
     "tag": "yys",
     "priority": 10
    }

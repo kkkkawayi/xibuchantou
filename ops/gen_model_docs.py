@@ -194,8 +194,10 @@ def build_chat(m, st):
         "api": [
             {"label": "对话补全（OpenAI 兼容）", "method": "POST", "path": "/v1/chat/completions",
              "desc": "请求体为 OpenAI Chat Completions 格式；支持流式输出。"},
+            {"label": "对话补全（火山方舟官方原生路径）", "method": "POST", "path": "/api/v3/chat/completions",
+             "desc": "与火山方舟官方接口一致；base_url 设为 %s/api/v3 即可，支持官方 model id（如 doubao-seed-2-1-*-2609xx）。" % BASE_URL},
             {"label": "模型列表", "method": "GET", "path": "/v1/models",
-             "desc": "当前密钥可用的模型（按秒计费的任务插件视频模型不在该列表中）。"},
+             "desc": "当前密钥可用的模型（按秒计费的任务插件视频模型不在该列表中）。"}
         ],
         "params": [table("请求参数（OpenAI Chat Completions）", rows)],
         "examples": examples,
@@ -219,7 +221,8 @@ def build_image(m, st):
     sizes = size_tiers(m)
     route = auto_route(m)
     body = sweep_body(st, "image", name) or {"model": name, "prompt": "一只橘猫坐在窗台上，午后阳光，写实摄影", "size": sizes[0] if sizes else "1024x1024"}
-    api = [{"label": "生成图片（OpenAI 兼容）", "method": "POST", "path": "/v1/images/generations", "desc": "同步接口，成功响应直接返回图片。"}]
+    api = [{"label": "生成图片（OpenAI 兼容）", "method": "POST", "path": "/v1/images/generations", "desc": "同步接口，成功响应直接返回图片。"},
+           {"label": "生成图片（火山方舟官方原生路径）", "method": "POST", "path": "/api/v3/images/generations", "desc": "与 /v1/images/generations 等价，按火山方舟官方路径接收。"}]
     params = []
     notes = [
         "计费：按张计费（价格表单位为 张；Seedream / Vidu / 可灵图片按 `size` 分档，不写 `size` 时按 2K 预扣）。",
@@ -443,13 +446,37 @@ def build_plugin_video(m, st):
             "计费：按「时长 × 分辨率单价」计费，分 无声 / 有声（·有声档）以及 视频生视频 档，价格见价格表。",
             "提交时按请求的时长与分辨率预扣，出片后按实际时长、分辨率结算。",
         ]
-    elif name in ("kling-4.0", "kling-4.0-flash"):
+    elif name.startswith("kling-4."):
         flash = "flash" in name
-        summary.append("可灵 4.0 系列：支持文生视频、图生视频、全能参考（图 / 视频），视频生视频按「视频生视频」档计价。")
+        is45 = name.startswith("kling-4.5")
+        if is45:
+            summary.append("可灵 4.5 Preview：支持文生视频、图生视频（首帧 / 首尾帧，仅公网图片 URL）与样片成片（480p 样片 → 1080p 正片）。")
+        else:
+            summary.append("可灵 4.0 系列：支持文生视频、图生视频、全能参考（图 / 视频），视频生视频按「视频生视频」档计价。")
+        api = [
+            {"label": "文生视频（可灵官方原生路径）", "method": "POST", "path": "/text-to-video/%s" % name,
+             "desc": "请求体 {prompt, settings, options}，不要传 model；与可灵上游文档一致。"},
+            {"label": "图生视频（可灵官方原生路径）", "method": "POST", "path": "/image-to-video/%s" % name,
+             "desc": "请求体 {contents, settings, options}，contents 放 prompt / first_frame / last_frame。"},
+            {"label": "查询任务（可灵官方原生路径）", "method": "GET", "path": "/tasks?task_ids={id}",
+             "desc": "返回 data[]，状态 succeeded 后在 outputs[].url 取视频。"},
+        ]
+        if is45:
+            api.append({"label": "样片成片（可灵官方原生路径）", "method": "POST", "path": "/draft-to-video/%s" % name,
+                        "desc": "请求体 {draft_id, options}；draft_id 填查询结果 outputs[].id。"})
+        else:
+            api.append({"label": "全能参考（可灵官方原生路径）", "method": "POST", "path": "/omni-video/%s" % name,
+                        "desc": "请求体 {contents, settings, options}，参考图 / 视频写在 contents。"})
+        api += [
+            {"label": "提交任务（通用写法）", "method": "POST", "path": "/v1/videos",
+             "desc": "请求体可用可灵原生 contents/settings 写法，自动转换后提交。"},
+            {"label": "查询任务（通用写法）", "method": "GET", "path": "/v1/videos/{id}",
+             "desc": "轮询直到 status 为 completed / failed。"},
+        ]
         params = [table("请求参数", [
             ["model", "string", "是", "`%s`" % name],
             ["prompt", "string", "是", "提示词"],
-            ["resolution", "string", "否", "输出分辨率：%s；不写默认按最高档预扣" % (sizes or "720p / 1080p")],
+            ["resolution", "string", "否", "输出分辨率：%s；不写默认按最高档预扣" % (sizes or ("480p / 1080p" if is45 else "720p / 1080p"))],
             ["duration", "integer", "否", "时长（秒）：%s" % ("3–20 秒" if flash else "3–30 秒")],
             ["ratio", "string", "否", "画面比例：`16:9` / `9:16` / `1:1` / `21:9`，默认 16:9"],
             ["images / image", "string[] / string", "否", "图生视频 / 参考图 URL（可以多张）"],
@@ -459,6 +486,7 @@ def build_plugin_video(m, st):
         notes = [
             "计费：按「时长 × 分辨率单价」计费；视频生视频（带输入视频）按价格表「·视频生视频」档计价。",
             "提交时按请求的时长与分辨率预扣，出片后按实际结算。",
+            "官方原生路径：模型名写在路径最后一段，请求体不要传 model；图片只接受公网 http/https URL（不接受 Base64 / data: URI）。" + ("样片成片固定 1080p、时长沿用样片。" if is45 else ""),
         ]
     elif name.startswith("MiniMax-H3") and name != "MiniMax-H3-Image":
         turbo = "Turbo" in name or "Max" in name
@@ -553,9 +581,23 @@ def build_plugin_video(m, st):
         *plugin_resp_examples(name),
     ]
     notes += [
-        "只支持 `POST /v1/videos`（不要用 `/v1/video/generations`，该路径不会路由到按秒视频模型，会返回 503）。",
+        "提交可用 `POST /v1/videos` 或上游文档同款 `POST /v1/video/generations`（后者返回 object=video.generation 形态）；查询对应 `GET /v1/videos/{id}` / `GET /v1/video/generations/{id}`。",
         "自动路由：只写模型名选择最低价线路、失败自动切换；写 `模型名/线路` 固定线路。",
     ]
+    if name.startswith("kling-4."):
+        api += [
+            {"label": "提交任务（上游文档同款）", "method": "POST", "path": "/v1/video/generations",
+             "desc": "与 /v1/videos 等价，返回 object=video.generation 形态。"},
+            {"label": "查询任务（上游文档同款）", "method": "GET", "path": "/v1/video/generations/{id}",
+             "desc": "返回 object=video.generation 与 output.video_url。"},
+        ]
+    else:
+        api += [
+            {"label": "提交任务（上游文档同款）", "method": "POST", "path": "/v1/video/generations",
+             "desc": "与 /v1/videos 等价，返回 object=video.generation 形态。"},
+            {"label": "查询任务（上游文档同款）", "method": "GET", "path": "/v1/video/generations/{id}",
+             "desc": "返回 object=video.generation 与 output.video_url。"},
+        ]
     return {"summary": summary, "api": api, "params": params, "examples": examples, "notes": notes}
 
 
@@ -588,7 +630,9 @@ def build_asr(m, st):
     return {
         "summary": summary,
         "api": [{"label": "语音识别", "method": "POST", "path": "/v1/audio/transcriptions",
-                 "desc": "multipart 上传 file + model；返回识别文本与时长。"}],
+                 "desc": "multipart 上传 file + model；返回识别文本与时长。"},
+                {"label": "语音识别（火山方舟官方原生路径）", "method": "POST", "path": "/api/v3/audio/transcriptions",
+                 "desc": "与 /v1/audio/transcriptions 等价，按火山方舟官方路径接收。"}],
         "params": [table("请求参数（multipart/form-data）", rows)],
         "examples": examples,
         "notes": notes,
@@ -622,7 +666,11 @@ def build_tts(m, st):
     return {
         "summary": summary,
         "api": [{"label": "语音合成", "method": "POST", "path": "/v1/audio/speech",
-                 "desc": "OpenAI 兼容：JSON 请求体 input / voice / response_format，返回音频二进制。"}],
+                 "desc": "OpenAI 兼容：JSON 请求体 input / voice / response_format，返回音频二进制。"},
+                {"label": "语音合成（火山方舟官方原生路径）", "method": "POST", "path": "/api/v3/audio/speech",
+                 "desc": "与 /v1/audio/speech 等价，按火山方舟官方路径接收。"},
+                {"label": "语音合成（火山方舟原生流式协议）", "method": "POST", "path": "/api/v3/tts/unidirectional",
+                 "desc": "方舟原生 TTS 请求体（req_params.text / speaker / audio_params），返回 NDJSON 音频块。"}],
         "params": [table("请求参数", rows)],
         "examples": examples,
         "notes": notes,

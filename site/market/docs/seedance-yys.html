@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seedance 视频生成接口文档</title>
-<meta name="description" content="doubao-seedance-2-0-260128 与 doubao-seedance-2-5-260628 视频生成接口：参数取值、素材写法、样片模式、查询结果与计费。">
+<meta name="description" content="doubao-seedance-2-0-260128、doubao-seedance-2-5-260628、doubao-seedance-2-0-mini-260615、doubao-seedance-2-0-fast-260128 与 doubao-seedance-2-5-flash-261115、doubao-seedance-2-6-261215 视频生成接口：参数取值、素材写法、样片模式、查询结果与计费。">
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--text:#1c1f23;--text2:#4b5563;--muted:#6b7280;--line:#e5e7eb;--accent:#2563eb;--accent-bg:#eff4ff;--code-bg:#0f172a;--code-text:#e2e8f0;--ok:#047857;--warn:#b45309;--warn-bg:#fff7ed;--th:#f3f4f6}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111317;--card:#1a1d23;--text:#eceef1;--text2:#c3c8d0;--muted:#9aa1ab;--line:#2c313a;--accent:#7aa2ff;--accent-bg:#1c2540;--code-bg:#0b1020;--code-text:#dbe4f0;--ok:#34d399;--warn:#fbbf24;--warn-bg:#2a2112;--th:#22262e}}
@@ -53,7 +53,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
   <a href="#content">4. 素材 content 写法</a>
   <a href="#asset">5. 素材库（参考图 / 视频 / 音频）</a>
   <a href="#native">6. 火山原生写法</a>
-  <a href="#cap">7. 两个模型能力对照</a>
+  <a href="#cap">7. 模型能力对照</a>
   <a href="#scenes">8. 常用场景示例</a>
   <a href="#draft">8.6 样片模式（draft）</a>
   <a href="#query">9. 查询任务与结果（含任务 ID 对账）</a>
@@ -64,8 +64,8 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
 <main>
 <header class="hero">
   <h1>Seedance 视频生成接口文档</h1>
-  <p>火山方舟官方 Seedance 2.0 / 2.5。支持文生视频、首帧 / 首尾帧图生视频、多参考图、参考视频（视频生视频），Seedance 2.5 支持样片模式（先出便宜的 480p 样片，满意后转 1080p 成片），2.0 / 2.5 均支持 4K 输出（2026-12-03 起），提供素材库（<code>asset://</code>）与火山原生接口写法。</p>
-  <div class="chips"><span class="chip">doubao-seedance-2-0-260128</span><span class="chip">doubao-seedance-2-5-260628</span></div>
+  <p>火山方舟官方 Seedance 2.0 / 2.5。支持文生视频、首帧 / 首尾帧图生视频、多参考图、参考视频（视频生视频），Seedance 2.5 支持样片模式（先出便宜的 480p 样片，满意后转 1080p 成片），2.0 / 2.5 / 2.6 均支持 4K 输出（2026-12-03 起）；另有 Seedance 2.0-mini、Seedance 2.0-fast 与 Seedance 2.5-flash（仅 480p / 720p，不支持 4K 与样片模式）；Seedance 2.6 支持 720p / 1080p / 4K（无 480p，不支持样片模式）。提供素材库（<code>asset://</code>）与火山原生接口写法。</p>
+  <div class="chips"><span class="chip">doubao-seedance-2-0-260128</span><span class="chip">doubao-seedance-2-5-260628</span><span class="chip">doubao-seedance-2-0-mini-260615</span><span class="chip">doubao-seedance-2-0-fast-260128</span><span class="chip">doubao-seedance-2-5-flash-261115</span><span class="chip">doubao-seedance-2-6-261215</span></div>
 </header>
 
 <section id="base">
@@ -78,7 +78,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
     <tr><td>查询任务</td><td><code>GET /v1/video/generations/{task_id}</code>（本站任务 ID 或官方任务 ID 都可以，见 9.1）</td></tr>
     <tr><td>素材库</td><td><code>POST /v1/api/asset?Action={Action}&amp;Version=2024-01-01</code>（火山方舟官方素材库写法，见第 5 节）；上传本地文件 <code>POST /v1/api/asset/upload</code>（见 5.4）</td></tr>
     <tr><td>火山原生写法</td><td><code>POST /api/v3/contents/generations/tasks</code>、<code>GET /api/v3/contents/generations/tasks/{id}</code>，以及任务列表、取消（见第 6 节）。火山方舟官方 SDK 把 <code>base_url</code> 改成 <code>https://api.xibuchantou.com/api/v3</code> 即可直接用</td></tr>
-    <tr><td>模型名</td><td><code>doubao-seedance-2-0-260128</code>（Seedance 2.0）<br><code>doubao-seedance-2-5-260628</code>（Seedance 2.5）<br><span class="muted">火山方舟官方 model-id；加 <code>/yys</code> 的写法（如 <code>doubao-seedance-2-0-260128/yys</code>）等价。2026-11-20 前的旧名 <code>doubao-seedance-2-0-s1-nd</code>、<code>doubao-seedance-2-5-s1-nd</code>（含 <code>/yys</code>、<code>/dx</code> 写法）仍可调用，自动按新名处理，计费相同。</span></td></tr>
+    <tr><td>模型名</td><td><code>doubao-seedance-2-0-260128</code>（Seedance 2.0）<br><code>doubao-seedance-2-5-260628</code>（Seedance 2.5）<br><code>doubao-seedance-2-0-mini-260615</code>（Seedance 2.0-mini，仅 480p / 720p）<br><code>doubao-seedance-2-0-fast-260128</code>（Seedance 2.0-fast，仅 480p / 720p）<br><code>doubao-seedance-2-5-flash-261115</code>（Seedance 2.5-flash，仅 480p / 720p）<br><code>doubao-seedance-2-6-261215</code>（Seedance 2.6，720p / 1080p / 4K）<br><span class="muted">火山方舟官方 model-id；加 <code>/yys</code> 的写法（如 <code>doubao-seedance-2-0-260128/yys</code>）等价。2026-11-20 前的旧名 <code>doubao-seedance-2-0-s1-nd</code>、<code>doubao-seedance-2-5-s1-nd</code>（含 <code>/yys</code>、<code>/dx</code> 写法）仍可调用，自动按新名处理，计费相同。</span></td></tr>
     <tr><td>任务方式</td><td>异步：提交后立即返回 <code>task_id</code>，轮询查询接口直到成功或失败（一般 1–5 分钟，排队时更久）。</td></tr>
     <tr><td>并发与限流</td><td>高级权益：每个模型约 12,000 RPM、约 200 个并发任务（以实际配额为准）。<b>素材请优先用公网 URL 直接写进生成请求的 <code>content</code>（URL 直传）：不经过素材库，没有素材库的并发 / 频率限制</b>；素材库登记接口有并发限制（火山原生素材库限 300 RPM，见第 5 节），批量 / 高并发请改用 URL 直传。平台入口另按来源 IP 限制 200 个并发连接，批量提交请控制在 200 并发以内（超过会返回 <code>429</code>）；需要更高并发请联系我们。</td></tr>
   </table></div>
@@ -116,7 +116,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
   <h3>3.1 顶层字段</h3>
   <div class="tbl"><table>
     <tr><th>字段</th><th>类型</th><th>必填</th><th>说明</th></tr>
-    <tr><td><code>model</code></td><td>string</td><td>是</td><td><code>doubao-seedance-2-0-260128</code> 或 <code>doubao-seedance-2-5-260628</code></td></tr>
+    <tr><td><code>model</code></td><td>string</td><td>是</td><td><code>doubao-seedance-2-0-260128</code>、<code>doubao-seedance-2-5-260628</code>、<code>doubao-seedance-2-0-mini-260615</code>、<code>doubao-seedance-2-0-fast-260128</code>、<code>doubao-seedance-2-5-flash-261115</code> 或 <code>doubao-seedance-2-6-261215</code>（mini / fast / 2.5-flash 仅支持 480p / 720p；2.6 支持 720p / 1080p / 4k）</td></tr>
     <tr><td><code>prompt</code></td><td>string</td><td>文生必填</td><td>提示词，中英文均可。有参考素材时用「图1 / 图2 / 视频1」指代 content 里的素材顺序。样片转成片时不要写（见 8.6）。</td></tr>
     <tr><td><code>duration</code> 等生成参数</td><td>—</td><td>否</td><td><code>resolution</code>、<code>ratio</code>、<code>duration</code>、<code>seed</code>、<code>generate_audio</code>、<code>watermark</code>、<code>camera_fixed</code>、<code>return_last_frame</code>、<code>draft</code>、<code>output_format</code> 也可以直接写在顶层，效果与写在 <code>metadata</code> 里相同；两处都写时以 <code>metadata</code> 为准（顶层 <code>seconds</code> 与 <code>metadata.duration</code> 同时写也以 <code>metadata.duration</code> 为准）；同一个字段在顶层写两次直接返回 400。取值见 3.2。</td></tr>
     <tr><td><code>images</code></td><td>string[]</td><td>否</td><td>图片 URL 或 <code>data:image/...;base64,...</code> 的简写；需要指定首帧 / 尾帧 / 参考图角色时请改用 <code>metadata.content</code>。</td></tr>
@@ -125,21 +125,21 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
   <h3>3.2 metadata 字段</h3>
   <div class="tbl"><table>
     <tr><th>字段</th><th>类型</th><th>可填值</th><th>默认</th><th>说明</th></tr>
-    <tr><td><code>resolution</code></td><td>string</td><td><code>480p</code> / <code>720p</code> / <code>1080p</code> / <code>4k</code></td><td>720p</td><td>输出分辨率，2.0 与 2.5 相同。注意是 <code>720p</code>，没有 <code>760p</code> 这一档。4k 自 2026-12-03 起开放（2.0 / 2.5 均可，由官转线路出片，单价见第 10 节）。大小写不敏感（<code>720P</code> 会按 <code>720p</code> 处理）。写了其他值直接返回 400，<code>error.param</code> = <code>resolution</code>，并列出可选值（见 11.1），不扣费。不填按 720p 出片和预扣。</td></tr>
+    <tr><td><code>resolution</code></td><td>string</td><td><code>480p</code> / <code>720p</code> / <code>1080p</code> / <code>4k</code>（2.0-mini / 2.0-fast / 2.5-flash 仅 <code>480p</code> / <code>720p</code>；2.6 仅 <code>720p</code> / <code>1080p</code> / <code>4k</code>）</td><td>720p</td><td>输出分辨率，Seedance 2.0 与 2.5 相同；Seedance 2.0-mini、2.0-fast 与 2.5-flash 只支持 480p / 720p（写 1080p / 4k 返回 400）；Seedance 2.6 只支持 720p / 1080p / 4k（写 480p 返回 400）。注意是 <code>720p</code>，没有 <code>760p</code> 这一档。4k 自 2026-12-03 起开放（2.0 / 2.5 均可）；2026-12-29 起 ND 线路原生支持 4K（2.0 / 2.5 / 2.6 均可，单价见第 10 节）。大小写不敏感（<code>720P</code> 会按 <code>720p</code> 处理）。写了其他值直接返回 400，<code>error.param</code> = <code>resolution</code>，并列出可选值（见 11.1），不扣费。不填按 720p 出片和预扣。</td></tr>
     <tr><td><code>ratio</code></td><td>string</td><td><code>16:9</code> / <code>9:16</code> / <code>1:1</code> / <code>4:3</code> / <code>3:4</code> / <code>21:9</code> / <code>adaptive</code></td><td>16:9</td><td>画面比例。<code>adaptive</code> = 跟随首帧图 / 参考素材比例（图生视频推荐）。<code>9:21</code>、<code>3:2</code>、<code>2:3</code> 不支持。</td></tr>
-    <tr><td><code>duration</code></td><td>integer</td><td>2.0：<code>4</code>–<code>15</code>；2.5：<code>4</code>–<code>30</code>；或 <code>-1</code></td><td>2.0：5<br>2.5：模型自选</td><td>秒数。2.0 不填 = 5 秒（按 5 秒预扣）；2.5 不填 = 模型默认长度（实测约 5 秒），按 720p / 5 秒预扣；写 <code>-1</code> = 模型自选长度，按所选分辨率 × 模型上限（2.0 为 15 秒、2.5 为 30 秒）预扣，完成后按实际时长与分辨率结算，多退少补。带参考视频（视频编辑 / 延长）时不补默认值，时长跟随原视频。</td></tr>
+    <tr><td><code>duration</code></td><td>integer</td><td>2.0 / 2.0-mini / 2.0-fast：<code>4</code>–<code>15</code>；2.5 / 2.5-flash / 2.6：<code>4</code>–<code>30</code>；或 <code>-1</code></td><td>2.0 系列：5<br>2.5 / 2.5-flash / 2.6：模型自选</td><td>秒数。2.0 不填 = 5 秒（按 5 秒预扣）；2.5 / 2.5-flash / 2.6 不填 = 模型默认长度（实测约 5 秒），按 720p / 5 秒预扣；写 <code>-1</code> = 模型自选长度，按所选分辨率 × 模型上限（2.0 为 15 秒、2.5 为 30 秒）预扣，完成后按实际时长与分辨率结算，多退少补。带参考视频（视频编辑 / 延长）时不补默认值，时长跟随原视频。</td></tr>
     <tr><td><code>generate_audio</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>true</td><td>是否同时生成声音。不要声音请显式写 <code>false</code>。</td></tr>
     <tr><td><code>seed</code></td><td>integer</td><td>≥ <code>-1</code></td><td>-1</td><td>随机种子，<code>-1</code> 为随机。相同参数 + 相同种子可复现相近结果。</td></tr>
     <tr><td><code>watermark</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>是否加「AI 生成」水印。</td></tr>
     <tr><td><code>return_last_frame</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>为 true 时结果里多返回 <code>last_frame_url</code>（成片最后一帧），可用于视频续接。</td></tr>
     <tr><td><code>camera_fixed</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>是否固定机位。</td></tr>
-    <tr><td><code>draft</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>仅 Seedance 2.5：<code>true</code> = 生成 480p 样片（不写分辨率自动按 480p；写了别的分辨率返回 400）。样片满意后用它的任务 ID 转 1080p 成片，见 8.6。Seedance 2.0 写 <code>true</code> 返回 400。</td></tr>
-    <tr><td><code>output_format</code></td><td>string</td><td><code>mp4</code> / <code>mov</code></td><td>mp4</td><td>成片封装格式。<code>mov</code> 色彩还原更好、适合后期，部分播放器不兼容；Seedance 2.0 只出 mp4。</td></tr>
+    <tr><td><code>draft</code></td><td>boolean</td><td><code>true</code> / <code>false</code></td><td>false</td><td>仅 Seedance 2.5：<code>true</code> = 生成 480p 样片（不写分辨率自动按 480p；写了别的分辨率返回 400）。样片满意后用它的任务 ID 转 1080p 成片，见 8.6。Seedance 2.0 / 2.0-mini / 2.0-fast / 2.5-flash / 2.6 写 <code>true</code> 返回 400。</td></tr>
+    <tr><td><code>output_format</code></td><td>string</td><td><code>mp4</code> / <code>mov</code></td><td>mp4</td><td>成片封装格式。<code>mov</code> 色彩还原更好、适合后期，部分播放器不兼容；Seedance 2.0 / 2.0-mini / 2.0-fast 只出 mp4。</td></tr>
     <tr><td><code>content</code></td><td>array</td><td>见第 4 节</td><td>—</td><td>参考素材（首帧、尾帧、参考图、参考视频、参考音频）；样片转成片时只放一个 <code>draft_task</code>（见 8.6）。</td></tr>
     <tr><td><code>service_tier</code></td><td>string</td><td><code>default</code></td><td>default</td><td>一般不用填。</td></tr>
     <tr><td><code>execution_expires_after</code></td><td>integer</td><td>秒</td><td>172800</td><td>任务最长等待时间，一般不用填。</td></tr>
   </table></div>
-  <p class="muted">不支持的字段：<code>frames</code>（请用 duration）；Seedance 2.0 不支持 <code>draft</code>（样片模式），Seedance 2.5 支持（见 8.6）。传了非法取值会直接返回 400 并说明是哪个参数（<code>error.param</code>），不扣费。</p>
+  <p class="muted">不支持的字段：<code>frames</code>（请用 duration）；Seedance 2.0 / 2.0-mini / 2.0-fast / 2.5-flash / 2.6 不支持 <code>draft</code>（样片模式），Seedance 2.5 支持（见 8.6）。传了非法取值会直接返回 400 并说明是哪个参数（<code>error.param</code>），不扣费。</p>
 
   <h3 id="routes">3.3 各接口写法与线路的参数规则</h3>
   <p>同一个模型有三种写法，参数位置不同；<b>带不带 <code>/yys</code> 完全等价</b>（2026-11-18 16:01 起）。</p>
@@ -150,6 +150,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
     <tr><td><code>POST /api/v3/contents/generations/tasks</code>（火山原生）</td><td>顶层 <code>resolution</code></td><td>顶层 <code>duration</code></td><td>与火山方舟官方一致，见第 6 节</td></tr>
   </table></div>
   <div class="note"><b>历史问题说明</b>：2026-11-18 16:01（北京时间）之前，<code>/v1/videos</code> 的 <code>size</code>、以及顶层 <code>resolution</code> / <code>duration</code> 会被底层插件丢掉，上游按默认 720p / 5 秒出片——那段时间用 <code>/v1/videos</code> 提交的不同分辨率都出成了 1280×720（任务都是不带 <code>/yys</code> 的写法，所以看起来像「不带 /yys 才有问题」，实际与 /yys 无关，是时间先后）。之后本站在转发前把这些参数放到上游会读的位置，三种写法、带不带 /yys 结果一致。</div>
+  <p class="muted">运营商线路另有 Seedance 2.0-mini（<code>doubao-seedance-2-0-mini-260615</code>）与 Seedance 2.0-fast（<code>doubao-seedance-2-0-fast-260128</code>）：仅支持 480p / 720p，时长 4–15 秒或 -1，其余参数与 Seedance 2.0 相同，不支持 1080p / 4k 与样片模式；以及 Seedance 2.5-flash（<code>doubao-seedance-2-5-flash-261115</code>）：仅支持 480p / 720p，时长 4–30 秒或 -1，其余参数与 Seedance 2.5 相同，不支持 1080p / 4k 与样片模式；以及 Seedance 2.6（<code>doubao-seedance-2-6-261215</code>）：支持 720p / 1080p / 4k（无 480p），时长 4–30 秒或 -1，支持声音与 mp4 / mov 输出，其余参数与 Seedance 2.5 相同，不支持样片模式。</p>
   <p class="muted">本站其他视频模型的规则：① 其余线路的 Seedance（<code>Seedance 2.0</code>、<code>seedance2.5</code>、<code>seedance2.0-mini</code> 等，可用 <code>模型/线路</code> 指定）与上表相同的三种写法与换算，分辨率可选值按模型（如 <code>Seedance 2.0</code> 含 4k，<code>seedance2.5</code> 为 480p / 720p / 1080p，<code>seedance2.0-mini</code> 为 480p / 720p），写错同样返回 <code>param: resolution</code>；不写分辨率 / 时长时不补默认值，按该线路上游默认出片。② 按秒计费的视频（可灵、万相、海螺、HappyHorse、超分）只走 <code>/v1/videos</code>，请求体按各家官方格式原样转给上游，分辨率写法以各家为准（<code>720p</code> / <code>1080p</code> / <code>2k</code> / <code>4k</code>，或宽x高），本站计费按短边归档（≤540 → 480p，≤720 → 720p，≤800 → 768p，≤1080 → 1080p，≤1440 → 2k，更大 → 4k）。</p>
 </section>
 
@@ -176,7 +177,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:24px}
     <tr><th>项目</th><th>内容</th></tr>
     <tr><td>统一入口</td><td><code>POST https://api.xibuchantou.com/v1/api/asset?Action={Action}&amp;Version=2024-01-01</code><br>也可以写火山 OpenAPI 的根路径：<code>POST https://api.xibuchantou.com/?Action={Action}&amp;Version=2024-01-01</code>，两种完全一样</td></tr>
     <tr><td>请求头</td><td><code>Authorization: Bearer sk-你的令牌</code>、<code>Content-Type: application/json</code></td></tr>
-    <tr><td>适用模型</td><td>本文档两个模型（<code>doubao-seedance-2-0-260128</code>、<code>doubao-seedance-2-5-260628</code>）</td></tr>
+    <tr><td>适用模型</td><td>本文档的六个模型（<code>doubao-seedance-2-0-260128</code>、<code>doubao-seedance-2-5-260628</code>、<code>doubao-seedance-2-0-mini-260615</code>、<code>doubao-seedance-2-0-fast-260128</code>、<code>doubao-seedance-2-5-flash-261115</code>、<code>doubao-seedance-2-6-261215</code>）</td></tr>
     <tr><td>费用</td><td>素材库接口本身不收费，只在生成视频时按第 10 节计费</td></tr>
     <tr><td>素材通道</td><td>素材统一存到<b>火山原生素材库</b>（限 300 RPM）。不需要也不支持用 <code>AssetProvider</code> 切换通道（旧客户端如果还传 <code>"AssetProvider":"volcengine"</code> 会被忽略，结果相同）。素材库登记有并发限制，高并发 / 批量请用第 4 节的 URL 直传（不经过素材库，没有素材并发限制）</td></tr>
     <tr><td>容量与限流</td><td>素材库最多 5,000,000 个存储素材（高级权益包口径）；火山原生素材库限 300 RPM（平台入口单 IP 并发连接限制见第 1 节，同样适用）。直接用公网 URL 传入生成请求（第 4 节）不经过素材库，没有素材并发限制</td></tr>
@@ -482,7 +483,7 @@ print(client.content_generation.tasks.get(task_id=task.id).status)</code></pre>
   <p>同一请求分别发给上游和本站，36 组参数对拍，除 4k 外结果一致：参考图 2.0 最多 9 张、2.5 最多 30 张；参考视频 2.0 最多 3 个、2.5 最多 10 个；参考音频 2.0 最多 3 段（不能只传音频）、2.5 最多 10 段（可以只传音频）；首帧 / 首尾帧 / 全模态参考不能混用；时长、比例、分辨率、<code>output_format</code>、<code>omni_reference_task_type</code>、样片（只出 480p、仅 2.5）等校验与上游逐条一致，超限的请求由上游当场拒绝、不扣费。</p>
   <div class="tbl"><table>
     <tr><th>项目</th><th>火山官方</th><th>本站</th></tr>
-    <tr><td>4k 输出</td><td>2.0 / 2.5 支持</td><td class="ok">支持（2026-12-03 起，由官转线路出片）</td></tr>
+    <tr><td>4k 输出</td><td>2.0 / 2.5 / 2.6 支持</td><td class="ok">支持（2026-12-03 起；2026-12-29 起 ND 线路原生支持 4K）</td></tr>
     <tr><td>样片有效期</td><td>2026-10-28 起创建的 14 天</td><td>相同</td></tr>
     <tr><td>回调 <code>callback_url</code></td><td>方舟按状态变化回调</td><td>相同（由本站代发，见上文）</td></tr>
     <tr><td>请求体 / base64 素材</td><td>请求体 ≤ 64MB，单图 &lt; 30MB</td><td>相同（超过约 1MB 时本站把 base64 素材换成临时地址再提交）</td></tr>
@@ -492,10 +493,10 @@ print(client.content_generation.tasks.get(task_id=task.id).status)</code></pre>
 </section>
 
 <section id="cap">
-  <h2>7. 两个模型能力对照</h2>
+  <h2>7. 模型能力对照</h2>
   <div class="tbl"><table>
     <tr><th></th><th>Seedance 2.0<br><code>doubao-seedance-2-0-260128</code></th><th>Seedance 2.5<br><code>doubao-seedance-2-5-260628</code></th></tr>
-    <tr><td>分辨率</td><td colspan="2">480p / 720p / 1080p / 4k（4k 走官转线路）</td></tr>
+    <tr><td>分辨率</td><td colspan="2">480p / 720p / 1080p / 4k（2026-12-29 起 ND 线路原生支持 4K；2.6 无 480p）</td></tr>
     <tr><td>比例</td><td colspan="2">16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 / adaptive</td></tr>
     <tr><td>时长</td><td>4–15 秒，或 -1</td><td>4–30 秒，或 -1</td></tr>
     <tr><td>声音</td><td class="ok">支持</td><td class="ok">支持</td></tr>
@@ -504,7 +505,8 @@ print(client.content_generation.tasks.get(task_id=task.id).status)</code></pre>
     <tr><td>样片模式（draft，见 8.6）</td><td>不支持</td><td class="ok">支持</td></tr>
     <tr><td>输出格式</td><td>mp4</td><td>mp4 / mov</td></tr>
   </table></div>
-  <p class="muted">以上取值由本站对线上线路逐项实测（2026-11-18；4k 于 2026-12-03 起开放，2.0 / 2.5 均真实出片，4 秒 4K 约 78.6 万 token）。4k 请求由官转线路出片，其余分辨率仍走线上线路。</p>
+  <p class="muted">Seedance 2.0-mini（<code>doubao-seedance-2-0-mini-260615</code>）与本表新增的 Seedance 2.0-fast（<code>doubao-seedance-2-0-fast-260128</code>）：分辨率仅 480p / 720p，时长 4–15 秒或 -1，支持声音与文生 / 首帧 / 首尾帧 / 参考图，不支持 1080p / 4k 与样片模式；其余能力同 Seedance 2.0。Seedance 2.5-flash（<code>doubao-seedance-2-5-flash-261115</code>）：分辨率仅 480p / 720p，时长 4–30 秒或 -1，支持声音与文生 / 首帧 / 首尾帧 / 参考图，不支持 1080p / 4k 与样片模式；其余能力同 Seedance 2.5。Seedance 2.6（<code>doubao-seedance-2-6-261215</code>）：分辨率仅 720p / 1080p / 4k（无 480p），时长 4–30 秒或 -1，支持声音、文生 / 首帧 / 首尾帧 / 参考图与 mp4 / mov 输出，不支持样片模式；其余能力同 Seedance 2.5。</p>
+  <p class="muted">以上取值由本站对线上线路逐项实测（2026-11-18；4k 于 2026-12-03 起开放，2.0 / 2.5 均真实出片，4 秒 4K 约 78.6 万 token）。4k 自 2026-12-29 起由 ND 线路原生出片（2.0 / 2.5 / 2.6）。</p>
 </section>
 
 <section id="scenes">
@@ -594,7 +596,7 @@ curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
     <tr><td>成片只能带</td><td><code>model</code>（与样片相同，带不带 <code>/yys</code> 均可）、一个 <code>draft_task</code>、<code>resolution</code>（只能 <code>1080p</code>，不写自动 1080p）、<code>output_format</code>（<code>mp4</code> / <code>mov</code>）、<code>return_last_frame</code>、<code>watermark</code>、<code>service_tier</code>、<code>execution_expires_after</code>、<code>callback_url</code>。</td></tr>
     <tr><td>成片不能带</td><td><code>prompt</code> 或 <code>text</code>、其他图片 / 视频 / 音频素材、<code>duration</code> / <code>seconds</code>、<code>ratio</code>、<code>size</code>、<code>seed</code>、<code>generate_audio</code>、<code>camera_fixed</code>、<code>draft: true</code>：这些都沿用样片，带了直接返回 400（<code>error.param</code> 指出是哪个），不扣费。要改就重新生成样片。</td></tr>
     <tr><td>样片要求</td><td>必须是当前账号自己的、已成功（<code>SUCCESS</code>）、生成时带了 <code>draft: true</code>、在有效期内（2026-10-28 起创建的样片 14 天，与火山官方一致）的样片，且成片用同一个模型；不满足返回 400 并说明原因。</td></tr>
-    <tr><td>不支持的写法</td><td><code>/v1/videos</code>（OpenAI 写法）不能做样片转成片；Seedance 2.0 不支持样片模式。</td></tr>
+    <tr><td>不支持的写法</td><td><code>/v1/videos</code>（OpenAI 写法）不能做样片转成片；Seedance 2.0 系列与 2.5-flash 不支持样片模式。</td></tr>
   </table></div>
   <p><b>计费</b>：样片按 480p 档、成片按 1080p 档分别按实际 token 计费（单价见第 10 节），样片费用不抵扣成片。成片提交时按样片的时长 × 1080p 预扣，完成后按实际 token 结算。实测（2026-11-20，Seedance 2.5、16:9、4 秒、无声）：样片 38,830 token，按 2026-12-16 普通价约 ¥1.77；转成片 196,425 token，约 ¥9.83；成片的构图、动作、种子与样片一致，<code>output_format: mov</code> 与 <code>return_last_frame</code> 均生效。</p>
 </section>
@@ -674,6 +676,10 @@ curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
     <tr><th>模型</th><th>480p / 720p</th><th>1080p</th><th>4k</th><th>480p / 720p（含视频输入）</th><th>1080p（含视频输入）</th><th>4k（含视频输入）</th></tr>
     <tr><td>Seedance 2.0</td><td>29.90</td><td>33.15</td><td>16.90</td><td>18.20</td><td>20.15</td><td>10.40</td></tr>
     <tr><td>Seedance 2.5</td><td>45.50</td><td>50.05</td><td>20.15</td><td>27.30</td><td>29.90</td><td>12.35</td></tr>
+    <tr><td>Seedance 2.0-mini</td><td>14.95</td><td>—</td><td>—</td><td>9.10</td><td>—</td><td>—</td></tr>
+    <tr><td>Seedance 2.0-fast</td><td>24.05</td><td>—</td><td>—</td><td>14.30</td><td>—</td><td>—</td></tr>
+    <tr><td>Seedance 2.5-flash</td><td>29.90</td><td>—</td><td>—</td><td>18.20</td><td>—</td><td>—</td></tr>
+    <tr><td>Seedance 2.6</td><td>50.40</td><td>55.44</td><td>22.32</td><td>30.24</td><td>33.12</td><td>13.68</td></tr>
   </table></div>
   <p>输出分辨率是档位名，不是固定像素：实际宽×高由「分辨率档 + 画面比例（ratio）」决定。官方像素尺寸如下（宽×高）：</p>
   <div class="tbl"><table>
@@ -692,7 +698,9 @@ curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
     <tr><td>1080p</td><td>245,025</td><td>约 ¥8.12</td><td>245,025</td><td>约 ¥12.26</td></tr>
     <tr><td>4k</td><td>980,100</td><td>约 ¥16.56</td><td>980,100</td><td>约 ¥19.75</td></tr>
   </table></div>
-  <p class="muted">上表为当前价格（2026-12-22）：普通客户为火山官方价 6.5 折，代理账号 6.1 折（所有分辨率统一，含 4K 与含视频输入）。4K 官方价为 Seedance 2.0 26 / 16、Seedance 2.5 31 / 19（元/百万 token，含视频输入对应 16、19）。当前按渠道结算折扣动态定价：p 组（结算 6 折）普通 6.5 折 / 代理 6.1 折；t 组（结算 6 折）普通 6.5 折 / 代理 6.1 折。登录后在控制台首页和「模型广场」价格页看到的就是实时价。</p>
+  <p class="muted" id="mini-fast-5s">Seedance 2.0-mini / 2.0-fast / 2.5-flash 仅支持 480p / 720p；5 秒 16:9 按普通价约：Seedance 2.0-mini 480p 约 ¥0.76、720p 约 ¥1.63；Seedance 2.0-fast 480p 约 ¥1.22、720p 约 ¥2.62；Seedance 2.5-flash 480p 约 ¥1.45、720p 约 ¥3.26（token 数：2.0 系列同 Seedance 2.0、2.5-flash 同 Seedance 2.5；代理价见模型广场）。</p>
+  <p class="muted" id="seedance26-5s">Seedance 2.6 仅支持 720p / 1080p / 4k（无 480p，不支持样片模式）；5 秒 16:9 按普通价约：720p 约 ¥5.49、1080p 约 ¥13.58、4k 约 ¥21.88（token 数同 Seedance 2.5；代理价见模型广场）。</p>
+  <p class="muted">上表为当前价格（2026-12-29）：普通客户为火山官方价 6.5 折，代理账号 6.1 折（所有分辨率统一，含 4K 与含视频输入）；Seedance 2.6 单独定价：普通 7.2 折、代理 6.8 折。4K 官方价为 Seedance 2.0 26 / 16、Seedance 2.5 31 / 19、Seedance 2.6 31 / 19（元/百万 token，含视频输入对应 16、19、19）。当前按渠道结算折扣动态定价：ND 线路（p 组，结算 5.8 折）普通 6.5 折 / 代理 6.1 折；Seedance 2.6（结算 6.5 折）普通 7.2 折 / 代理 6.8 折（所有分辨率统一，含 4K 与含视频输入）。登录后在控制台首页和「模型广场」价格页看到的就是实时价。</p>
   <p class="muted">提交时按「时长 × 分辨率 × 比例」用同一公式预扣（不写分辨率按 720p；不写比例按 16:9，adaptive 按该档最大面积估；时长默认见 3.2），完成后按上游回报的实际 token 结算，多退少补；失败任务全额退回。账户余额需不少于预扣额。写明分辨率、比例和时长时，预扣与实扣一致（2026-12-15 起预扣按上表逐像素计算，不再出现小额补扣）；带参考视频时输入视频时长不在请求里，该部分在完成时按实际结算。</p>
   <p class="muted">样片模式（8.6）：样片按上表 480p 档、成片按 1080p 档分别计费，样片费用不抵扣成片；成片按样片时长 × 1080p 预扣。</p>
   <p class="muted">使用记录里的「异步任务退款」是预扣多出的部分在任务完成后退回，不是任务失败；不写时长（2.5 自选）或写 -1 时按模型上限预扣，完成后按实际时长退差。</p>
@@ -725,7 +733,7 @@ HTTP 400（上游返回的参数错误也拆成同样结构，不再包在字符
     <tr><td><code>first/last frame content cannot be mixed with reference media content</code></td><td>首尾帧与参考图 / 参考视频不能同时用</td></tr>
     <tr><td><code>Seedance identified your task as video editing ... ratio and duration</code></td><td>编辑类提示词需去掉 ratio / duration，见 8.4</td></tr>
     <tr><td><code>InputImageSensitiveContentDetected.*</code> / <code>OutputVideoSensitiveContentDetected.*</code></td><td>输入图片 / 输出视频未通过上游内容审核（含疑似版权、真人等），换素材或改提示词；提交时被拒是 HTTP 400，生成中被拒是任务 <code>FAILURE</code>，均不扣费</td></tr>
-    <tr><td><code>param: draft</code>，<code>不支持样片模式</code></td><td>只有 Seedance 2.5 支持样片模式，2.0 去掉 <code>draft</code></td></tr>
+    <tr><td><code>param: draft</code>，<code>不支持样片模式</code></td><td>只有 Seedance 2.5 支持样片模式，2.0 系列、2.5-flash 与 2.6 去掉 <code>draft</code></td></tr>
     <tr><td><code>样片模式（draft=true）只出 480p</code></td><td>样片的 <code>resolution</code> 只能写 480p 或不写</td></tr>
     <tr><td><code>使用 draft_task 时 content 里只能有这一项</code> / <code>样片转成片会沿用样片的 …</code></td><td>成片只能带 draft_task 和 8.6 列出的字段；提示词、素材、时长、比例、种子、声音都沿用样片，要改请重新生成样片</td></tr>
     <tr><td><code>样片任务 … 不存在或不属于当前账号</code> / <code>不是样片</code> / <code>还没生成完</code> / <code>已超过有效期</code></td><td>draft_task.id 要填自己账号下、带 <code>draft: true</code> 生成、已成功、14 天内的样片任务 ID（cgt-… 或 task_…）</td></tr>
@@ -778,7 +786,7 @@ for (;;) {
   await new Promise((r) => setTimeout(r, 15000));
 }</code></pre>
 </section>
-<footer>西枢词元 · Seedance 视频生成接口文档 · 更新于 2026-12-22</footer>
+<footer>西枢词元 · Seedance 视频生成接口文档 · 更新于 2026-12-29</footer>
 </main>
 </div>
 </body>

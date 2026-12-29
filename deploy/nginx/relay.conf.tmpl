@@ -106,6 +106,11 @@ server {
     # 首屏标题按品牌下发（gen_nginx_conf.py 从 deploy/.env 的 SITE_NAME 与品牌包 tagline 取值）
     set $site_title "{{SITE_TITLE}}";
     set $site_desc "{{SITE_DESC}}";
+    # 火山方舟官方原生路径标记（空 = 普通请求；见下方 /api/v3/... 原生路径 location，闸门据此改错误格式）
+    set $relay_native "";
+    # 可灵 4.x 官方原生路径（/text-to-video/{model} 等）：操作与模型名经内部改写后传给闸门
+    set $relay_kling_op "";
+    set $relay_kling_model "";
 
     # 安全响应头放在独立文件里：nginx 的 add_header 不会从 server 继承到「自己也写了 add_header」的 location，
     # 所以凡是 location 里有 add_header 的，都要再 include 一次，否则那个路径的安全头会整组丢失。
@@ -125,6 +130,9 @@ server {
     # 响应头 X-Request-Id 回给客户；new-api 自己生成了请求 ID（与控制台使用日志一致）就用它的（$relay_rid，见 nginx.conf）。
     # 访问日志 rid= 记的是同一个值，客户报 ID 就能查到那一次请求
     proxy_set_header X-Request-Id      $request_id;
+    proxy_set_header X-Relay-Native    $relay_native;
+    proxy_set_header X-Relay-Kling-Op    $relay_kling_op;
+    proxy_set_header X-Relay-Kling-Model $relay_kling_model;
     add_header X-Request-Id $relay_rid always;
 
     # 抹掉上游指纹（new-api 的请求 ID 头换成上面中性的 X-Request-Id）
@@ -143,6 +151,32 @@ server {
     # 顶栏「模型广场」链接固定指向 /pricing，这里 302 到白标模型广场，客户看到的列表与灵鲸一致。
     location = /pricing {
         return 302 /market/;
+    }
+
+    # 火山方舟官方原生接口（视频任务 /api/v3/contents/generations/tasks 与素材库在下方单独走 monitor 翻译层）
+    # 其余官方原生路径在这里收下，内部改写到站内 OpenAI 兼容路径，仍经闸门计费（与普通 /v1/ 请求完全一样）。
+    # 带 /ark/api/v3/ 前缀的写法由下方 location ^~ /ark/api/v3/ 去前缀后落到这里。
+    # 原生 TTS 的请求/应答格式与 /v1/audio/speech 不同，由闸门做双向转换（deploy/gate/ttsark.go）。
+    location = /api/v3/tts/unidirectional {
+        set $relay_native "ark-tts";
+        rewrite ^ /v1/audio/speech last;
+    }
+    location ~ ^/api/v3/(chat/completions|completions|responses|embeddings|images/generations|images/edits|audio/speech|audio/transcriptions|audio/translations|models)(/.*)?$ {
+        set $relay_native "ark";
+        rewrite ^/api/v3/(.*)$ /v1/$1 last;
+    }
+    # 可灵 4.x 官方原生任务路径：模型和操作写在路径里（/text-to-video/{model}、/image-to-video/{model}、
+    # /draft-to-video/{model}、/omni-video/{model}），查询 GET /tasks?task_ids=…；内部改写到 /v1/videos 经闸门计费，
+    # 请求/应答由闸门做双向转换（deploy/gate/kling4.go）。
+    location ~ ^/(text|image|draft|omni)(?:-to)?-video/([A-Za-z0-9._\-]+)$ {
+        set $relay_native "kling4";
+        set $relay_kling_op $1;
+        set $relay_kling_model $2;
+        rewrite ^ /v1/videos last;
+    }
+    location = /tasks {
+        set $relay_native "kling4-tasks";
+        rewrite ^ /v1/videos/tasks last;
     }
 
     # 模型调用：先过按余额限并发的闸门

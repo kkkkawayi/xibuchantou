@@ -14,6 +14,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 
 A = None
@@ -37,6 +38,50 @@ def upstream_ids(task_ids):
     return {r[0]: r[1] for r in rows if len(r) >= 2 and CGT_RE.match(r[1] or "")}
 
 
+def kling_task_info(task_id):
+    """查灵鲸上游 /tasks?task_ids=：返回可灵输出 ID / 时长 / 状态（样片成片要用真实 outputs[].id，2026-12-24）。"""
+    tid = (task_id or "").strip()
+    if not re.match(r"^[A-Za-z0-9._:\-]{1,128}$", tid):
+        return {}
+    base = (os.environ.get("TTS_UPSTREAM_BASE") or "https://tokease.cn").rstrip("/")
+    key = os.environ.get("TTS_UPSTREAM_KEY") or os.environ.get("ASSET_UPSTREAM_KEY") or ""
+    if not key:
+        return {}
+    try:
+        req = urllib.request.Request(base + "/tasks?task_ids=" + urllib.parse.quote(tid),
+                                     headers={"Authorization": "Bearer " + key, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            d = json.loads(r.read().decode("utf-8", "replace") or "{}")
+    except Exception:  # noqa: BLE001
+        return {}
+    data = d.get("data") if isinstance(d, dict) else None
+    if isinstance(data, dict):
+        data = [data]
+    if not isinstance(data, list) or not data:
+        return {}
+    it = data[0] if isinstance(data[0], dict) else {}
+    outs = it.get("outputs") if isinstance(it.get("outputs"), list) else []
+    out_id = ""
+    for o in outs:
+        if isinstance(o, dict) and (o.get("type") in (None, "", "video")) and (o.get("url") or o.get("id")):
+            out_id = str(o.get("id") or "")
+            if out_id:
+                break
+    usage = it.get("usage") if isinstance(it.get("usage"), dict) else {}
+    dur = it.get("duration") or usage.get("output_duration") or usage.get("duration")
+    return {"output_id": out_id, "duration": dur if dur is not None else "", "status": it.get("status") or ""}
+
+
+def upstream_any(uid, task_ids):
+    """本人名下 task_… → 任意上游任务号（可灵 4.x 样片成片要用上游输出 ID，2026-12-24）。"""
+    ids = sorted({t for t in task_ids if TID_RE.match(t or "")})[:500]
+    if not ids or int(uid) <= 0:
+        return {}
+    rows = A.psql("SELECT task_id, upstream_task_id FROM vt_user_tasks WHERE user_id = %d AND task_id IN (%s) AND coalesce(upstream_task_id, '') <> ''"
+                  % (int(uid), ",".join("'%s'" % t for t in ids)), timeout=15) or []
+    return {r[0]: r[1] for r in rows if len(r) >= 2 and r[1]}
+
+
 def local_id(uid, cgt):
     """本人名下官方 ID → 本站 task_…；查不到返回 None。"""
     if not CGT_RE.match(cgt or ""):
@@ -49,6 +94,14 @@ def internal(path, query):
     q = {k: (v[0] if isinstance(v, list) else v) for k, v in (query or {}).items()}
     if path == "/internal/task-upstream":
         return {"map": upstream_ids((q.get("ids") or "").split(","))}
+    if path == "/internal/task-upstream-kling":
+        return kling_task_info(q.get("task_id") or "")
+    if path == "/internal/task-upstream-any":
+        try:
+            uid = int(q.get("uid") or "")
+        except ValueError:
+            return {"map": {}}
+        return {"map": upstream_any(uid, (q.get("ids") or "").split(","))}
     if path == "/internal/task-local":
         try:
             uid = int(q.get("uid") or "")

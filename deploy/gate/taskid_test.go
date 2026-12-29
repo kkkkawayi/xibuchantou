@@ -68,7 +68,7 @@ func TestAddUpstreamIDAndLocalID(t *testing.T) {
 	resp := mk("POST", "/v1/video/generations", `{"id":"task_abc","status":"queued"}`)
 	g.addUpstreamID(resp)
 	b, _ := io.ReadAll(resp.Body)
-	if string(b) != `{"id":"task_abc","status":"queued","upstream_task_id":"cgt-20261118-z6sjq"}` || resp.ContentLength != int64(len(b)) {
+	if string(b) != `{"id":"task_abc","status":"queued","status_text":"排队中：任务已提交、等待上游开始生成，请继续轮询","upstream_task_id":"cgt-20261118-z6sjq"}` || resp.ContentLength != int64(len(b)) {
 		t.Fatal(string(b))
 	}
 	resp = mk("GET", "/v1/video/generations/task_abc", `{"code":"success","data":{"task_id":"task_abc"}}`)
@@ -90,7 +90,7 @@ func TestAddUpstreamIDAndLocalID(t *testing.T) {
 	resp = mk("POST", "/v1/video/generations", `{"id":"task_abc"}`)
 	down.addUpstreamID(resp)
 	b, _ = io.ReadAll(resp.Body)
-	if string(b) != `{"id":"task_abc"}` {
-		t.Fatal("monitor down must pass through:", string(b))
+	if string(b) != `{"id":"task_abc","status_text":"已提交：任务已进入队列（status 原值见 status 字段），请用 GET /v1/video/generations/{id} 轮询；status_text 会从「排队中」变成「生成中」「已完成」或「失败」"}` {
+		t.Fatal("monitor down must pass through（提交应答只多加 status_text）:", string(b))
 	}
 }

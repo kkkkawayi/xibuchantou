@@ -55,17 +55,17 @@ func TestAddUpstreamIDFixesStatus(t *testing.T) {
 		return string(b), resp
 	}
 	got, resp := run("GET", "/v1/video/generations/task_abc", `{"code":"success","data":{"task_id":"task_abc","status":"NOT_START"}}`)
-	if got != `{"code":"success","data":{"task_id":"task_abc","status":"SUBMITTED"},"upstream_task_id":"cgt-20261120-x1"}` ||
+	if got != `{"code":"success","data":{"status":"SUBMITTED","status_text":"排队中：任务已提交、等待上游开始生成，请继续轮询","task_id":"task_abc"},"upstream_task_id":"cgt-20261120-x1"}` ||
 		resp.ContentLength != int64(len(got)) {
 		t.Fatal(got)
 	}
 	// /v1/videos/{id} 只改状态，不额外补 upstream_task_id（保持原行为）
 	got, resp = run("GET", "/v1/videos/task_abc", `{"id":"task_abc","status":"unknown"}`)
-	if got != `{"id":"task_abc","status":"queued"}` || resp.ContentLength != int64(len(got)) {
+	if got != `{"id":"task_abc","status":"queued","status_text":"排队中：任务已提交、等待上游开始生成，请继续轮询"}` || resp.ContentLength != int64(len(got)) {
 		t.Fatal(got)
 	}
 	got, _ = run("GET", "/v1/videos/task_abc", `{"id":"task_abc","status":"in_progress"}`)
-	if got != `{"id":"task_abc","status":"in_progress"}` {
+	if got != `{"id":"task_abc","status":"in_progress","status_text":"生成中：上游正在生成视频，请继续轮询（一般 1–3 分钟）"}` {
 		t.Fatal(got)
 	}
 }

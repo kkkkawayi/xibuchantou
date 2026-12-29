@@ -1,15 +1,18 @@
 {
-  "_comment": "2026-12-17 用户确认：yys 渠道全部接 t 组（ndyjy4）；t 组门户显示 6.2 折但电信有返点、实际等价 6 折成本；p 组同为 6 折——t/p 视为同一价格，全部按 6 折成本定价。telecom_settlement t/p 均为 0.60（=0.62 抵扣返点后的等效成本）；对外售价 = 官方价 × (成本 + 加点)：普通 +5%（6.5 折）、代理 +1%（6.1 折），所有分辨率（含 4K、含视频输入）统一，不能低于成本。原 12-16 临时承诺价（telecom_promo，截止 12-17 18:00）与 6 折标准价相同，已清除。",
+  "_comment": "2026-12-29 用户确认：yys 渠道全部切换 ND 线路（seedance | p，新 key key-nd）；智云模型广场限时折扣：ND 除 2.6 外 5.8 折（p=0.58）、ND 2.6 6.5 折（telecom_model_settlement 覆盖 0.65），t 组旧线路 5.9 折（t=0.59，仅兜底）。ND 线路实测支持 4K，telecom_4k_group=p。对外售价新规则：成本 + 7 个点（普通）/ 3 个点（代理）：非 2.6 ND 模型 0.58+0.07=6.5 折 / 0.58+0.03=6.1 折（与原价相同）；2.6 0.65+0.07=7.2 折 / 0.65+0.03=6.8 折（新给的折扣）。不能低于成本。",
   "telecom_settlement": {
-    "t": 0.6,
-    "p": 0.6
+    "t": 0.59,
+    "p": 0.58
   },
-  "telecom_default_rate": 0.6,
-  "telecom_4k_group": "t",
+  "telecom_default_rate": 0.58,
+  "telecom_4k_group": "p",
   "telecom_points": {
-    "normal": 0.05,
-    "agent": 0.01
+    "normal": 0.07,
+    "agent": 0.03
   },
   "telecom_promo": null,
-  "min_margin_rate": 0.0
+  "min_margin_rate": 0.0,
+  "telecom_model_settlement": {
+    "doubao-seedance-2-6-261215": 0.65
+  }
 }

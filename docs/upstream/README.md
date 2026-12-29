@@ -45,3 +45,23 @@
   - 文档改为推荐素材直接用公网 URL 写进生成请求 `content`（URL 直传，不经过素材库，没有素材并发限制）；同时文档已改写素材库说明：统一走火山原生素材库（限 300 RPM），`AssetProvider` 旧参数会被忽略，同一账号的素材/素材组无论用哪个令牌都能访问。
   - monitor 素材库默认 key 已切到 t 组（`deploy/.env`：`ASSET_UPSTREAM_KEY` = `/etc/relay/t4k.env`；新增 `ASSET_UPSTREAM_KEY_LEGACY` = 旧 p 组 key `/etc/relay/dx2.env`）。新素材组/素材/认证会话走 t 组（火山素材库）；历史 583 条归属记录（440 素材/92 组/49 认证）迁移为 `upkey=p`，按记录自动走 p 组 key 继续可访问；同一用户跨 key 跨令牌统一可见（`asset_owner.upkey` + monitor 按 key 路由，列表跨 key 合并分页）。
   - 旧的 p 组 key 仍需保留，直到旧素材处理完；如果 p key 停用，旧素材将无法再访问。
+
+## 2026-12-29 线路 / 上游模型名对照（控制台改渠道前先看）
+
+电信 aigw 当前 `/v1/models` 实测（t key 与 p key）：
+
+- **t 组（官转，线上 yys 渠道全部走这组，key `/etc/relay/t4k.env`）**：`doubao-seedance-2-0-ndyjy4`、`doubao-seedance-2-0-fast-ndyjy4`、`doubao-seedance-2-0-mini-ndyjy4`、`doubao-seedance-2-5-ndyjy4`、`doubao-seedance-2-5-flash-ndyjy4`（2.0 / 2.5 支持 4K；fast / mini / 2.5-flash 仅 480p / 720p，2.5-flash 不支持 draft）
+- **p 组（《Seedance ND 接口文档》的 ND 网关，key `/etc/relay/dx2.env`）**：`doubao-seedance-2-0-s1-nd`、`doubao-seedance-2-5-s1-nd`（没有 fast / mini / 2.5-flash；实测不支持 4K；4K 请求由闸门 upshim 自动换 t 组模型 + t key）
+- 裸 `-nd` 名字（`doubao-seedance-2-0-nd`、`doubao-seedance-2-5-flash-nd`）上游**不存在**，t / p 两个 key 提交都回 404 `InvalidEndpointOrModel.NotFound`。
+
+要点：渠道 `model_mapping` 写的是上游真实接入点名称（t 组 `*-ndyjy4`、p 组 `*-s1-nd`），不是「线路名」；**换组必须同时换 key**（t key 调 s1-nd 404，p key 调 ndyjy4 404）；`base_url` 保持 `http://gate:8081`（4K 分流、失败任务状态改写、素材 URL 改写、渠道连接测试都靠它）；新模型要先登记 `ops/extra_models.json` 再跑同步，价格由平台统一维护（普通 6.5 折 / 代理 6.1 折），不要在控制台手填。渠道配置体检：`sudo python3 ops/check_yys_channels.py --fix`（每小时同步后也会自动跑一次）。
+
+## 2026-12-29 全部 yys 渠道切换到 ND 线路（seedance | p）+ Seedance 2.6
+
+- 智云门户「模型广场」ND 线路（`seedance | p` 聚合组，新 key `key-nd`，6 个模型）：
+  `doubao-seedance-2-0-s1-nd`、`doubao-seedance-2-5-s1-nd`、`doubao-seedance-2-0-mini-nd`、`doubao-seedance-2-0-fast-nd`、`doubao-seedance-2-5-flash-nd`、`doubao-seedance-2-6-nd`。
+- 门户限时折扣（成本）：ND 除 2.6 外 5.8 折（0.58）、ND 2.6 6.5 折（0.65）；旧 t 组（`*-ndyjy4`）5.9 折（0.59，仅兜底）。
+- 对外售价（2026-12-29 起）：成本 + 7 个点（普通）/ +3 个点（代理）→ 非 2.6 ND 模型 6.5 / 6.1 折（与之前一致）；2.6 7.2 / 6.8 折。
+- ND 线路实测**原生支持 4K**（2.0 / 2.5 / 2.6；单测 4k + 非法时长返回 duration 校验，说明分辨率通过）；mini / fast / 2.5-flash 仍仅 480p / 720p；**2.6 无 480p**、不支持样片模式、支持 mp4/mov、时长 4–30 或 -1。
+- 因此不再需要闸门 `GATE_SHIM_4K_MODELS` 把 s1-nd 切到 t 组 ndyjy4（4K 直接走 ND key）；t 组 key `/etc/relay/t4k.env` 留作旧渠道/兜底，旧 p key `/etc/relay/dx2.env` 继续给 monitor 旧素材（legacy）使用。
+- 新 key 文件：服务器 `/etc/relay/nd.env`（root 600；不写明文到记忆）。渠道 key / mapping 全部改为 ND 线路。

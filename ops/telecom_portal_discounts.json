@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "updated_at": "2026-12-29T18:50:08+08:00",
+ "source": "token.telecomjs.com model-group-list (discountCoefficient)",
+ "telecom_settlement": {
+  "t": 0.59,
+  "p": 0.58
+ },
+ "telecom_model_settlement": {
+  "doubao-seedance-2-6-261215": 0.65
+ },
+ "seedance_discounts": {
+  "doubao-seedance-2-0-fast-nd": 0.58,
+  "doubao-seedance-2-0-fast-ndyjy4": 0.59,
+  "doubao-seedance-2-0-mini-nd": 0.58,
+  "doubao-seedance-2-0-mini-ndyjy4": 0.59,
+  "doubao-seedance-2-0-ndyjy4": 0.59,
+  "doubao-seedance-2-0-s1-nd": 0.58,
+  "doubao-seedance-2-5-flash-nd": 0.58,
+  "doubao-seedance-2-5-flash-ndyjy4": 0.59,
+  "doubao-seedance-2-5-ndyjy4": 0.59,
+  "doubao-seedance-2-5-s1-nd": 0.58,
+  "doubao-seedance-2-6-nd": 0.65
+ },
+ "warnings": []
+}

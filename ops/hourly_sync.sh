@@ -16,6 +16,10 @@ rc=$?
 if [ "$rc" -eq 0 ]; then
   python3 ops/sync_telecom_prices.py --apply --no-fetch >> /var/log/relay-sync.log 2>&1 || echo "! sync_telecom_prices.py --no-fetch 失败（价格接口/手册未更新）" >> /var/log/relay-sync.log
 fi
+# 2026-12-29：运营商（yys）渠道体检：控制台手工复制渠道时映射可能写成上游不存在的模型名（如裸 *-nd）、
+# 漏映射、或挂了没进 extra_models 的模型。只自动修「映射到上游不存在且 extra_models 有正确 upstream」的情况，
+# 其余只打告警；失败不影响同步结果。
+python3 ops/check_yys_channels.py --fix >> /var/log/relay-sync.log 2>&1 || echo "! check_yys_channels.py 失败" >> /var/log/relay-sync.log
 # 2026-11-30：sync_upstream.py 成功后会写 deploy/data/sync_digest.txt，
 # ops/price_watch.sh 每 2 分钟比对它决定是否再跑；同步失败时 digest 不更新，下一轮探测会自动重试。
 exit "$rc"

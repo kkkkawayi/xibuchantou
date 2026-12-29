@@ -35,7 +35,11 @@ OFFICIAL_URL = "https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.
 # 火山方舟价格页里的模型名 → 本站 extra_models.json 里的模型名
 OFFICIAL_MODEL_MAP = {
     "Doubao-Seedance-2.0": "doubao-seedance-2-0-260128",
+    "Doubao-Seedance-2.0-fast": "doubao-seedance-2-0-fast-260128",
+    "Doubao-Seedance-2.0-mini": "doubao-seedance-2-0-mini-260615",
     "Doubao-Seedance-2.5": "doubao-seedance-2-5-260628",
+    "Doubao-Seedance-2.5-flash": "doubao-seedance-2-5-flash-261115",
+    "Doubao-Seedance-2.6": "doubao-seedance-2-6-261215",
 }
 
 # 我们关心的分辨率档（火山页里 480p、720p 同一行）

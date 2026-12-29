@@ -205,6 +205,10 @@ func shim4KRecord(resp *http.Response) {
 func newUpShim(target *url.URL) http.Handler {
 	rp := newUpShimProxy(target)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// new-api 渠道「连接测试」发的 /api/v3/chat/completions（视频模型没有对话接口，改为零成本探测，见 chattest.go）
+		if shimHandleChatTest(w, r, target) {
+			return
+		}
 		if r.Method == http.MethodPost && r.URL.Path == "/api/v3/contents/generations/tasks" &&
 			r.ContentLength > 0 && r.ContentLength <= shimSubmitMaxBody {
 			body, err := io.ReadAll(io.LimitReader(r.Body, shimSubmitMaxBody+1))

@@ -45,6 +45,9 @@ type videoModel struct {
 	// 样片模式（draft）：nil = 没实测过，原样转发；false = 不支持，draft / draft_task 直接拒；
 	// true = 支持样片（draft=true）和样片转成片（draft_task，成片要经上游转接改写，见 draft.go）
 	Draft *bool `json:"draft,omitempty"`
+	// 顶层 output_format 是否挪进 metadata（2026-12-29）：支持 mov 封装、但不支持样片模式的模型（Seedance 2.5-flash）。
+	// 之前只有 Draft=true 的 2.5 才挪，其它模型顶层写 output_format 会被内置插件丢掉；Draft=false 时 draft 仍会被拒。
+	OutputFormat bool `json:"output_format,omitempty"`
 }
 
 var (
@@ -344,8 +347,13 @@ func normalizeVideoBody(path string, body []byte, lookup videoLookup) ([]byte, [
 		for _, p := range videoDraftParams {
 			move(p)
 		}
-	} else if vm.Draft != nil && string(bytes.TrimSpace(top["draft"])) == "true" {
-		meta["draft"] = top["draft"] // 交给下面按「不支持样片」拒绝
+	} else {
+		if vm.OutputFormat {
+			move("output_format") // 支持 mov、不支持样片的模型（2.5-flash）：只挪 output_format，draft 照旧拒绝
+		}
+		if vm.Draft != nil && string(bytes.TrimSpace(top["draft"])) == "true" {
+			meta["draft"] = top["draft"] // 交给下面按「不支持样片」拒绝
+		}
 	}
 	// 时长只收整数：宿主把小数 seconds 当 0 放行，插件却按小数预扣（"0.01" 秒几乎不预扣），上游再按默认时长出片
 	if v, has := top["seconds"]; has && !isBlank(v) && !isIntValue(v) {

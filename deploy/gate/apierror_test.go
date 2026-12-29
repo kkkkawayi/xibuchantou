@@ -167,3 +167,37 @@ func TestRejectVideoPathUnified(t *testing.T) {
 		t.Errorf("non-video keeps old shape: %s", w.Body.String())
 	}
 }
+
+func TestVideoErrorHint(t *testing.T) {
+	cases := []struct{ name, body, want string }{
+		{"参考视频超时长 code",
+			`{"error":{"code":"video_reference_duration_exceeded","message":"Reference video duration (18.500 seconds) exceeds the 15-second limit. Trim the video and try again."}}`,
+			"参考视频总时长超过上限"},
+		{"参考视频总时长 15.2s 文案",
+			`{"error":{"code":"InvalidParameter","message":"The parameter content specified in the request is not valid: the parameter video total duration (seconds) specified in the request must be less than or equal to 15.2 for model doubao-seedance-2-0 in r2v."}}`,
+			"参考视频总时长超过上限"},
+		{"输出审核/版权",
+			`{"error":{"code":"OutputVideoSensitiveContentDetected.PolicyViolation","message":"The request failed because the output video may contain sensitive information."}}`,
+			"上游内容审核未通过"},
+		{"首帧比例",
+			`{"error":{"code":"InvalidParameter","message":"The parameter ratio specified in the request is not valid. For first-frame or first-last-frame generation, the output ratio follows the first-frame image. Request id: x"}}`,
+			"ratio"},
+		{"无关错误不加 hint",
+			`{"error":{"code":"insufficient_user_quota","message":"预扣费额度失败"}}`,
+			""},
+	}
+	for _, c := range cases {
+		out, ok := unifyVideoError([]byte(c.body), 400, "rid-1")
+		if !ok {
+			t.Fatalf("%s: not unified", c.name)
+		}
+		_, e := errObj(t, out)
+		h, _ := e["hint"].(string)
+		if c.want == "" && h != "" {
+			t.Errorf("%s: unexpected hint %q", c.name, h)
+		}
+		if c.want != "" && !strings.Contains(h, c.want) {
+			t.Errorf("%s: hint=%q want contains %q", c.name, h, c.want)
+		}
+	}
+}

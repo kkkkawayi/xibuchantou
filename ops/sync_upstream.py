@@ -814,8 +814,8 @@ def ensure_plugin(api, models, key=None, src_path=None):
                                          "enabled": True, "remark": "sync_upstream"})
     try:
         api.call("POST", "/api/plugin/task/%s/activate" % key, {"version": new_ver})
-    except relayctl.ApiError:
-        pass
+    except relayctl.ApiError as e:
+        print("! 任务插件 %s 激活 %s 失败：%s" % (key, new_ver, e))
     print("任务插件 %s → %s（%d 个模型）" % (key, new_ver, len(models)))
 
 
@@ -1254,6 +1254,10 @@ def main():
     ap.add_argument("--allow-mass-disable", action="store_true", help="线路数骤降时仍按上游结果禁用渠道")
     ap.add_argument("--force-channel-updates", action="store_true",
                     help="忽略「渠道未变化就跳过」，全部渠道都 PUT。换上游 key / 手工改过渠道后强制回写时用")
+    ap.add_argument("--video-shim-base", default=os.environ.get("VIDEO_SHIM_BASE", "http://gate:8082"),
+                    help="灵鲸 type45（Seedance 按 token 视频）渠道的 base_url 改指这个闸门转接地址"
+                         "（默认 http://gate:8082，见 deploy/gate/tokease_shim.go：只拦渠道测试的对话请求，其余原样转发上游）；"
+                         "传空字符串则用 --upstream 直连")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     key = os.environ.get("UPSTREAM_KEY", "").strip()
@@ -1465,6 +1469,12 @@ def main():
         vexpr = chain(video or {}, "video_")
         if expr and vexpr:
             expr = 'u("video_input") == "video" ? (%s) : (%s)' % (vexpr, expr)
+        if expr:
+            # 2026-12-28：new-api 的「测试渠道」一律发一次极小的 /v1/chat/completions 并先跑计费表达式，
+            # 此时没有视频用量事实 u("tokens") 是 nil，直接乘会报 model_price_error（所有 Seedance 视频渠道
+            # 点测试都失败）。最外层加 nil 守卫：测试请求返回 0.0（预扣 0，不拦截后续流程）；
+            # 真实视频请求一定带 tokens，结果与原来完全一致。内层 tier(...) 文本不变，audit_pricing 的正则照常匹配。
+            expr = 'u("tokens") == nil ? 0.0 : (%s)' % expr
         return expr
 
     def image_expr(yuan_per_image, lanes=None, material=None):
@@ -1777,6 +1787,8 @@ def main():
                  "dur": int(g.get("default_duration") or 0), "note": g.get("note") or ""}
         if "draft" in g:   # 样片模式（draft）是否支持；不写 = 闸门沿用内置表
             entry["draft"] = bool(g["draft"])
+        if g.get("output_format"):   # 顶层 output_format 挪进 metadata（支持 mov、不支持样片的模型，如 2.5-flash）
+            entry["output_format"] = True
         for n in [x["name"]] + [a2 for a2 in x.get("aliases") or [] if a2]:
             video_params[n] = entry
 
@@ -1829,8 +1841,12 @@ def main():
             models = [pinned] + ([m] if in_auto else [])
             auto += in_auto
             name = "%s·%s·%s" % (label, m, r["slug"])
+            # 灵鲸 type45（Seedance 按 token 视频）渠道走闸门转接（gate:8082）：只拦渠道测试的 /api/v3/chat/completions，
+            # 用上游 /v1/models 零成本校验后回测试成功；其余请求原样转发到 tokease.cn（2026-12-28）。其它渠道仍直连 up。
+            ctype = CHANNEL_TYPE.get(r["kind"], 1)
+            ch_base = a.video_shim_base if (a.tag == "tokease" and ctype == 45 and a.video_shim_base) else up
             base = {
-                "type": CHANNEL_TYPE.get(r["kind"], 1), "key": key, "base_url": up, "weight": 1, "tag": a.tag,
+                "type": ctype, "key": key, "base_url": ch_base, "weight": 1, "tag": a.tag,
                 "remark": "%s %s %s" % (r["supplier"], r["slug"], ("%sms" % r["latency_ms"]) if r["latency_ms"] else ""),
             }
             if r["kind"] == "plugin-video":
@@ -1855,6 +1871,40 @@ def main():
         # 指纹文件被删/恢复演练后：不能假定 key 没变，按换 key 处理强制回写一次
         key_changed = True
         print("! 没有 key 指纹文件但有现存渠道，本次按换 key 处理强制回写")
+
+    # 2026-12-29：控制台里复制渠道手工新增的运营商（yys）Seedance 模型，可能还没写进 extra_models.json。
+    # 这些模型的渠道、映射已经建好，但没进 seedance-tier 影子插件的用量声明时，管理员在「模型定价」保存
+    # tiered_expr 会被 new-api 拒绝（expression references usage keys ... but the model has no task plugin
+    # usage schema）。这里把 yys 渠道（含 /yys、~agent 变体，看 models 与 model_mapping 的键）里所有
+    # Seedance 模型名并进声明清单；旧名（extra_models.legacy）和内置插件已声明的名字下面照常排除/忽略。
+    _legacy_names = {n for x in load_extra_models() for n in (x.get("legacy") or [])}
+    _auto_tiered = {}
+    for _c in existing.values():
+        _cname = str(_c.get("name") or "")
+        _ctag = str(_c.get("tag") or "")
+        if _ctag != "yys" and "yys" not in _cname and "运营商" not in _cname:
+            continue
+        _names = {m.strip() for m in str(_c.get("models") or "").split(",") if m.strip()}
+        try:
+            _mm = json.loads(_c.get("model_mapping") or "{}")
+            if isinstance(_mm, dict):
+                _names.update(str(k).strip() for k in _mm if str(k).strip())
+        except ValueError:
+            pass
+        for _m in _names:
+            if not _m.lower().startswith("doubao-seedance-"):
+                continue
+            _variants = [_m] if _m.endswith(AGENT_SUFFIX) else [_m, _m + AGENT_SUFFIX]
+            for _v in _variants:
+                _base = _v[:-len(AGENT_SUFFIX)] if _v.endswith(AGENT_SUFFIX) else _v
+                if _v not in _legacy_names and _base not in _legacy_names:
+                    _auto_tiered.setdefault(_v.lower(), _v)   # 按小写去重（插件模型清单大小写唯一）
+    if _auto_tiered:
+        _add = sorted(_auto_tiered.values())
+        _new_d = sorted(set(_add) - set(tiered_models))
+        if _new_d:
+            print("运营商渠道里的 Seedance 模型并入用量声明：%s" % ", ".join(_new_d))
+        tiered_models.extend(_add)
 
     if plugin_models and not a.dry_run:
         ensure_plugin(api, sorted(set(plugin_models)))

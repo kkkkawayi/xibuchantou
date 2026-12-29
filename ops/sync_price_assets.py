@@ -57,6 +57,10 @@ LIBS = [
 
 M20 = "doubao-seedance-2-0-260128"
 M25 = "doubao-seedance-2-5-260628"
+M215 = "doubao-seedance-2-0-mini-260615"
+M20F = "doubao-seedance-2-0-fast-260128"
+M25F = "doubao-seedance-2-5-flash-261115"
+M26 = "doubao-seedance-2-6-261215"
 
 
 def _load(p):
@@ -101,6 +105,10 @@ class Ctx:
         self.cat_a = _load(AGENT_CATALOG) if os.path.exists(AGENT_CATALOG) else {"models": []}
         self.n20, self.n25 = _yys_rows(self.cat_n, M20), _yys_rows(self.cat_n, M25)
         self.a20, self.a25 = _yys_rows(self.cat_a, M20), _yys_rows(self.cat_a, M25)
+        self.n215, self.a215 = _yys_rows(self.cat_n, M215), _yys_rows(self.cat_a, M215)
+        self.n20f, self.a20f = _yys_rows(self.cat_n, M20F), _yys_rows(self.cat_a, M20F)
+        self.n25f, self.a25f = _yys_rows(self.cat_n, M25F), _yys_rows(self.cat_a, M25F)
+        self.n26, self.a26 = _yys_rows(self.cat_n, M26), _yys_rows(self.cat_a, M26)
         if not self.n20 or not self.n25 or not self.a20 or not self.a25:
             raise RuntimeError("catalog 里缺 yys 的 Seedance 2.0/2.5 价格行（先跑一次 sync_upstream）")
         # 折扣（按 480p 算，全文统一）
@@ -122,11 +130,33 @@ class Ctx:
         return lbl or ""
 
     def price(self, model, label, agent=False):
-        rows = (self.a20 if agent else self.n20) if model == "2.0" else (self.a25 if agent else self.n25)
+        if model == "2.0":
+            rows = self.a20 if agent else self.n20
+        elif model == "2.5":
+            rows = self.a25 if agent else self.n25
+        elif model == "2.0-mini":
+            rows = self.a215 if agent else self.n215
+        elif model == "2.5-flash":
+            rows = self.a25f if agent else self.n25f
+        elif model == "2.6":
+            rows = self.a26 if agent else self.n26
+        else:  # "2.0-fast"
+            rows = self.a20f if agent else self.n20f
         return float(rows[label][0])
 
     def official(self, model, label):
-        rows = self.n20 if model == "2.0" else self.n25
+        if model == "2.0":
+            rows = self.n20
+        elif model == "2.5":
+            rows = self.n25
+        elif model == "2.0-mini":
+            rows = self.n215
+        elif model == "2.5-flash":
+            rows = self.n25f
+        elif model == "2.6":
+            rows = self.n26
+        else:  # "2.0-fast"
+            rows = self.n20f
         return rows[label][1]
 
     def std_rates(self, group, now_after_promo=True):
@@ -193,6 +223,27 @@ def update_seedance_yys(ctx, apply, changes):
             raise RuntimeError("seedance-yys.html 找不到 %s 价格表行" % zh)
         s = pat.sub(row, s, count=1)
 
+    # 1b) Seedance 2.0-mini / 2.0-fast / 2.5-flash（仅 480p / 720p）与 2.6（720p / 1080p / 4k）行
+    add_rows = []
+    for model, zh, rows in (("2.0-mini", "Seedance 2.0-mini", ctx.n215), ("2.0-fast", "Seedance 2.0-fast", ctx.n20f),
+                            ("2.5-flash", "Seedance 2.5-flash", ctx.n25f), ("2.6", "Seedance 2.6", ctx.n26)):
+        if not rows:
+            continue
+        col0 = "480p" if "480p" in rows else "720p"   # 表头第一列是「480p / 720p」；2.6 只有 720p
+        vals = [pf(model, x) if x in rows else "—" for x in (col0, "1080p", "4k", col0 + "·含视频输入", "1080p·含视频输入", "4k·含视频输入")]
+        row = "<tr><td>%s</td>%s</tr>" % (zh, "".join("<td>%s</td>" % v for v in vals))
+        pat = re.compile(r"<tr><td>%s</td>(?:<td>[^<]*</td>){6}</tr>" % re.escape(zh))
+        if pat.search(s):
+            s = pat.sub(lambda m: row, s, count=1)
+        else:
+            add_rows.append(row)
+    if add_rows:
+        ms = list(re.finditer(r"<tr><td>Seedance [^<]+</td>(?:<td>[^<]*</td>){6}</tr>", s))
+        if not ms:
+            raise RuntimeError("seedance-yys.html 找不到 Seedance 价格表行，无法插入 mini/fast/2.5-flash/2.6")
+        pos = ms[-1].end()
+        s = s[:pos] + "\n    " + "\n    ".join(add_rows) + s[pos:]
+
     # 2) 5 秒 16:9 折算表（tokens 固定）
     tokens = {"480p": (50638, 48437), "720p": (108900, 108900), "1080p": (245025, 245025), "4k": (980100, 980100)}
     for res, (t20, t25) in tokens.items():
@@ -205,20 +256,68 @@ def update_seedance_yys(ctx, apply, changes):
             raise RuntimeError("seedance-yys.html 找不到 5 秒表 %s 行" % res)
         s = pat.sub(rep, s, count=1)
 
+    # 2b) mini / fast / 2.5-flash 的 5 秒折算说明（id=mini-fast-5s）
+    p5 = []
+    for model, zh, rows, t480 in (("2.0-mini", "Seedance 2.0-mini", ctx.n215, 50638),
+                                  ("2.0-fast", "Seedance 2.0-fast", ctx.n20f, 50638),
+                                  ("2.5-flash", "Seedance 2.5-flash", ctx.n25f, 48437)):
+        if not rows or "480p" not in rows or "720p" not in rows:
+            continue
+        a480 = t480 * ctx.price(model, "480p") / 1e6
+        a720 = 108900 * ctx.price(model, "720p") / 1e6
+        p5.append("%s 480p 约 ¥%.2f、720p 约 ¥%.2f" % (zh, a480, a720))
+    if p5:
+        txt5 = ("Seedance 2.0-mini / 2.0-fast / 2.5-flash 仅支持 480p / 720p；5 秒 16:9 按普通价约："
+                + "；".join(p5) + "（token 数：2.0 系列同 Seedance 2.0、2.5-flash 同 Seedance 2.5；代理价见模型广场）。")
+        pat5 = re.compile(r'<p class="muted" id="mini-fast-5s">[^<]*</p>')
+        if pat5.search(s):
+            s = pat5.sub(lambda m: '<p class="muted" id="mini-fast-5s">%s</p>' % txt5, s, count=1)
+
+    # 2c) Seedance 2.6 的 5 秒折算说明（仅 720p / 1080p / 4k，无 480p 与样片模式）
+    if ctx.n26 and "720p" in ctx.n26:
+        a720 = 108900 * ctx.price("2.6", "720p") / 1e6
+        a1080 = 245025 * ctx.price("2.6", "1080p") / 1e6 if "1080p" in ctx.n26 else 0
+        a4k = 980100 * ctx.price("2.6", "4k") / 1e6 if "4k" in ctx.n26 else 0
+        txt26 = ("Seedance 2.6 仅支持 720p / 1080p / 4k（无 480p，不支持样片模式）；5 秒 16:9 按普通价约："
+                 "720p 约 ¥%.2f、1080p 约 ¥%.2f、4k 约 ¥%.2f（token 数同 Seedance 2.5；代理价见模型广场）。" % (a720, a1080, a4k))
+        p26 = '<p class="muted" id="seedance26-5s">%s</p>' % txt26
+        pat26 = re.compile(r'<p class="muted" id="seedance26-5s">[^<]*</p>')
+        if pat26.search(s):
+            s = pat26.sub(lambda m: p26, s, count=1)
+        else:
+            m5 = re.search(r'<p class="muted" id="mini-fast-5s">[^<]*</p>', s)
+            if m5:
+                s = s[:m5.end()] + "\n  " + p26 + s[m5.end():]
+
     # 3) 第 10 节规则说明段
     o20_4k, o20v_4k = ctx.official("2.0", "4k"), ctx.official("2.0", "4k·含视频输入")
     o25_4k, o25v_4k = ctx.official("2.5", "4k"), ctx.official("2.5", "4k·含视频输入")
+    o26_4k = ctx.official("2.6", "4k") if ctx.n26 and "4k" in ctx.n26 else 0
+    o26v_4k = ctx.official("2.6", "4k·含视频输入") if ctx.n26 and "4k·含视频输入" in ctx.n26 else 0
+
+    def _disc26(rows):
+        if not rows:
+            return ""
+        k = "720p" if "720p" in rows else next(iter(rows))
+        return ctx._disc(rows[k]).replace("折", " 折")
+    n26l, a26l = _disc26(ctx.n26), _disc26(ctx.a26)
     gl = ctx.group_labels()
     if ctx.promo.get("active"):
         tail = "当前为临时承诺价（截止 %s 北京时间）；到期后按渠道结算组恢复标准价：%s。" % (
             ctx.until_human(), "；".join("%s 组（结算 %s）普通 %s / 代理 %s" % (g, gl[g]["cost_label"], gl[g]["normal_label"], gl[g]["agent_label"]) for g in sorted(gl)))
     else:
-        tail = "当前按渠道结算折扣动态定价：%s。" % ("；".join("%s 组（结算 %s）普通 %s / 代理 %s" % (g, gl[g]["cost_label"], gl[g]["normal_label"], gl[g]["agent_label"]) for g in sorted(gl)))
-    para = ("<p class=\"muted\">上表为当前价格（%s）：普通客户为火山官方价 %s，代理账号 %s（所有分辨率统一，含 4K 与含视频输入）。"
-            "4K 官方价为 Seedance 2.0 %s / %s、Seedance 2.5 %s / %s（元/百万 token，含视频输入对应 %s、%s）。%s"
+        p_lbl = gl.get("p", {})
+        tail = ("当前按渠道结算折扣动态定价：ND 线路（p 组，结算 %s）普通 %s / 代理 %s；"
+                "Seedance 2.6（结算 6.5 折）普通 %s / 代理 %s（所有分辨率统一，含 4K 与含视频输入）。" % (
+                    p_lbl.get("cost_label", "5.8 折"), p_lbl.get("normal_label", "6.5 折"),
+                    p_lbl.get("agent_label", "6.1 折"), n26l or "7.2 折", a26l or "6.8 折"))
+    para = ("<p class=\"muted\">上表为当前价格（%s）：普通客户为火山官方价 %s，代理账号 %s（所有分辨率统一，含 4K 与含视频输入）；"
+            "Seedance 2.6 单独定价：普通 %s、代理 %s。"
+            "4K 官方价为 Seedance 2.0 %s / %s、Seedance 2.5 %s / %s、Seedance 2.6 %s / %s（元/百万 token，含视频输入对应 %s、%s、%s）。%s"
             "登录后在控制台首页和「模型广场」价格页看到的就是实时价。</p>") % (
-        ctx.today, ctx.nls, ctx.als, _num_g(o20_4k), _num_g(o20v_4k), _num_g(o25_4k), _num_g(o25v_4k),
-        _num_g(o20v_4k), _num_g(o25v_4k), tail)
+        ctx.today, ctx.nls, ctx.als, n26l or "7.2 折", a26l or "6.8 折",
+        _num_g(o20_4k), _num_g(o20v_4k), _num_g(o25_4k), _num_g(o25v_4k), _num_g(o26_4k), _num_g(o26v_4k),
+        _num_g(o20v_4k), _num_g(o25v_4k), _num_g(o26v_4k), tail)
     pat = re.compile(r'<p class="muted">上表为当前价格[^<]*</p>')
     if not pat.search(s):
         raise RuntimeError("seedance-yys.html 找不到「上表为当前价格」段")

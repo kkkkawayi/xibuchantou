@@ -167,12 +167,18 @@ services:
       GATE_SHIM_UPSTREAM: ${GATE_SHIM_UPSTREAM:-}
       # 固定 draft HMAC 密钥；不写则每个 gate 进程随机（重启/多实例会让成片标记失效）
       GATE_DRAFT_KEY: ${GATE_DRAFT_KEY:-}
+      # 官方原生调用：官方模型名 → 站内模型名的额外映射（JSON 对象；内置火山方舟 doubao-seed-2-1-* 官方 id）
+      GATE_MODEL_ALIASES: ${GATE_MODEL_ALIASES:-}
       # 上游转接把超过运营商网关上限（约 1MB）的请求里的 base64 素材存成本站临时地址（gate/inline.go → monitor）
       GATE_BLOB_URL: http://monitor:8093/internal/blob
       # 4K 分流（gate/upshim.go）：p 组（s1-nd）不支持 4K，t 组（ndyjy4）支持。提交 resolution=4k 时
       # 换成 t 组模型名 + key；两个都配了才生效（GATE_SHIM_4K_MODELS 是 JSON：上游名 → t 组模型名）
       GATE_SHIM_4K_KEY_FILE: /etc/relay/t4k.env
       GATE_SHIM_4K_MODELS: ${GATE_SHIM_4K_MODELS:-}
+      # 灵鲸（tokease）type45 Seedance 渠道转接（gate/tokease_shim.go）：渠道 base_url 填 http://gate:8082，
+      # 渠道测试用 /v1/models 零成本校验；其余请求原样转发 GATE_TOKEASE_SHIM_UPSTREAM（.env 里写 https://tokease.cn）
+      GATE_TOKEASE_SHIM_LISTEN: ":8082"
+      GATE_TOKEASE_SHIM_UPSTREAM: ${GATE_TOKEASE_SHIM_UPSTREAM:-}
     volumes:
       - ./gate/estimates.json:/etc/gate/estimates.json:ro
       # t 组 key（chmod 600）；不配时挂 /dev/null（空文件 → 不启用 4K 分流）
@@ -356,7 +362,7 @@ services:
       # 本站对外地址（如 https://api.example.com）：base64 素材转存成 <这个地址>/files/<id> 给上游下载；不写就用请求的 Host
       ASSET_PUBLIC_BASE: ${ASSET_PUBLIC_BASE:-}
       # 取消排队任务只对这些渠道（运营商 dx2）调上游 DELETE；其他线路返回不支持
-      VTASK_CANCEL_CHANNELS: ${VTASK_CANCEL_CHANNELS:-268,269,273,274,501,502,503,504,505,506,507,508,509}
+      VTASK_CANCEL_CHANNELS: ${VTASK_CANCEL_CHANNELS:-268,269,273,274,501,502,503,504,505,506,507,508,509,727,728,733,734,735,736,739,740}
       # 语音合成：new-api 的 OpenAI TTS 渠道（/v1/audio/speech）指向本服务，这里转成灵鲸的火山 Seed-TTS 2.0
       TTS_UPSTREAM_BASE: ${TTS_UPSTREAM_BASE:-https://tokease.cn}
       TTS_UPSTREAM_KEY: ${TTS_UPSTREAM_KEY:-}

@@ -41,7 +41,7 @@ UP_KEYS = {SLOT_DEFAULT: UP_KEY, SLOT_LEGACY: UP_KEY_LEGACY}
 GATE = os.environ.get("VTASK_GATE", "http://gate:8080").rstrip("/")
 VERSION = "2024-01-01"
 
-CANCEL_CHANNELS = {int(x) for x in os.environ.get("VTASK_CANCEL_CHANNELS", "268,269,273,274,501,502,503,504,505,506,507,508,509").split(",") if x.strip().isdigit()}
+CANCEL_CHANNELS = {int(x) for x in os.environ.get("VTASK_CANCEL_CHANNELS", "268,269,273,274,501,502,503,504,505,506,507,508,509,727,728,733,734,735,736,739,740").split(",") if x.strip().isdigit()}
 UPLOAD_DIR = os.path.join(os.environ.get("MONITOR_DATA", "/data"), "uploads")
 PUBLIC_BASE = os.environ.get("ASSET_PUBLIC_BASE", "").rstrip("/")   # 不填就用请求的 Host（nginx 传 Host 与 X-Forwarded-Proto）
 UPLOAD_MAX = int(os.environ.get("ASSET_UPLOAD_MAX", str(30 << 20)))           # 单个文件上限
@@ -73,6 +73,14 @@ INLINE_MIN_ITEM = 4 << 10
 VTASK_BODY_MAX = 64 << 20
 # 经闸门上游转接（gate:8081）的运营商线路模型：官方 model-id、旧名 *-s1-nd，及 /yys、/dx 写法
 SHIM_MODELS = ("doubao-seedance-2-0-260128", "doubao-seedance-2-5-260628", "doubao-seedance-2-0-s1-nd", "doubao-seedance-2-5-s1-nd")
+
+
+def is_shim_model(model):
+    """运营商线路的 Seedance 模型（2026-12-29 起按前缀判定：doubao-seedance-* 全部，
+    含 2.0-mini / 2.0-fast / 2.5-flash 与接入点名 *-ndyjy4 / *-s1-nd，/yys 与 ~agent 写法同样适用）。
+    这些模型允许 content 里不写文字（由占位 prompt 顶替，闸门上游转接会删掉）。"""
+    base = str(model or "").split("/")[0].split("~")[0]
+    return base in SHIM_MODELS or base.startswith("doubao-seedance-")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, ext TEXT, ctype TEXT, bytes INTEGER,
@@ -944,7 +952,8 @@ def asset_api(query, body, headers):
         if not gid:
             return _fail(400, action, "MissingParameter.GroupId", "缺少参数 GroupId（先 CreateAssetGroup 建素材组）")
         if not _owned("group", gid, uid):
-            return _fail(404, action, "NotFound", "素材组不存在或不属于当前账号")
+            print("asset group denied rid=%s uid=%s group=%s action=CreateAsset" % (request_id(), uid, gid), flush=True)
+            return _fail(404, action, "NotFound", "素材组不存在或不属于当前账号（GroupId 须为当前账号通过 CreateAssetGroup 创建的素材组；不同账号 / 令牌之间素材库按账号隔离）")
         slot = _slot_of("group", gid)
         gprov = _provider_of("group", gid)
         if not prov:                                             # 同组的素材通道与素材组一致
@@ -1185,9 +1194,9 @@ def vtask_create(body, headers):
     prompt = "\n".join(t for t in texts if t.strip())
     if not prompt.strip() and media and not any(isinstance(c, dict) and c.get("type") == "draft_task" for c in media):
         # 官方允许只传素材不写文字；宿主要求 prompt 非空 → 给占位 prompt，运营商线路的上游转接会删掉它
-        if model.split("/")[0].split("~")[0] not in SHIM_MODELS:
+        if not is_shim_model(model):
             return 400, _verr("MissingParameter", "这条线路需要文字提示词：content 里请加一项 {\"type\":\"text\",\"text\":\"…\"}"
-                              "（运营商线路 doubao-seedance-2-0-260128 / doubao-seedance-2-5-260628 可以只传素材）", "content"), "private"
+                              "（运营商线路 doubao-seedance-* 模型可以只传素材）", "content"), "private"
         prompt = NO_TEXT_PROMPT
     req = {"model": model, "prompt": prompt, "metadata": meta}
     # 可灵 3.0 系（Kling-3.0 / Kling-3.0-Omni / Kling-O1，上游腾讯云 VOD 风格）不认 metadata.resolution/duration：
@@ -1731,7 +1740,8 @@ def upload(query, ctype, raw, headers):
             if jb.get(k) and not q.get(k):
                 q[k] = str(jb[k])
         if q.get("GroupId") and not _owned("group", q.get("GroupId"), uid):
-            return _fail(404, "CreateAsset", "NotFound", "素材组不存在或不属于当前账号")
+            print("asset group denied rid=%s uid=%s group=%s action=Upload" % (request_id(), uid, q.get("GroupId")), flush=True)
+            return _fail(404, "CreateAsset", "NotFound", "素材组不存在或不属于当前账号（GroupId 须为当前账号通过 CreateAssetGroup 创建的素材组；不同账号 / 令牌之间素材库按账号隔离）")
         raw, fname, err = fetch_url(jb["URL"].strip())
         if raw is None:
             return _fail(400, act, "FetchFailed", err)
@@ -1748,7 +1758,8 @@ def upload(query, ctype, raw, headers):
     if len(raw) > UPLOAD_MAX:
         return _fail(413, act, "FileTooLarge", too_large_msg())
     if q.get("GroupId") and not _owned("group", q.get("GroupId"), uid):
-        return _fail(404, "CreateAsset", "NotFound", "素材组不存在或不属于当前账号")
+        print("asset group denied rid=%s uid=%s group=%s action=Upload" % (request_id(), uid, q.get("GroupId")), flush=True)
+        return _fail(404, "CreateAsset", "NotFound", "素材组不存在或不属于当前账号（GroupId 须为当前账号通过 CreateAssetGroup 创建的素材组；不同账号 / 令牌之间素材库按账号隔离）")
     ext, ct = _sniff(raw[:64])
     if not ext:
         return _fail(400, act, "UnsupportedFileType", "只支持图片（jpg/png/webp/gif/bmp/tiff/heic）、视频（mp4/mov/webm）、音频（mp3/wav/m4a/aac/ogg/flac）")

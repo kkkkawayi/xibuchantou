@@ -1,26 +1,26 @@
 {
  "schema": 1,
- "updated_at": "2026-12-22T14:24:05+08:00",
+ "updated_at": "2026-12-29T18:27:08+08:00",
  "unit": "元/百万 token（输出视频 token 单价）",
  "note": "original=火山方舟官方原价；groups.x.discount=电信结算折扣；discounted=原价×结算折扣（进货成本）；our_prices=本站当前对外售价（普通/代理），折扣 = our_prices / original",
  "official_source": {
   "url": "https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.md",
-  "fetched_at": "2026-12-22T04:15:01+08:00",
-  "sha256": "792956641c68cb93571a91158f49ad8292a5473b5efcda5031bdb525009d6614"
+  "fetched_at": "2026-12-29T18:23:42+08:00",
+  "sha256": "c8ecb78373195fb2149d3d590d2bfa4b36ca9b70db0e35d92623d0e9f68afa69"
  },
  "groups": {
   "t": {
-   "discount": 0.6,
-   "discount_label": "6折",
-   "supports_4k": true
+   "discount": 0.59,
+   "discount_label": "5.9折",
+   "supports_4k": false
   },
   "p": {
-   "discount": 0.6,
-   "discount_label": "6折",
-   "supports_4k": false
+   "discount": 0.58,
+   "discount_label": "5.8折",
+   "supports_4k": true
   }
  },
- "telecom_4k_group": "t",
+ "telecom_4k_group": "p",
  "models": {
   "doubao-seedance-2-0-260128": {
    "official_name": "Doubao-Seedance-2.0",
@@ -42,28 +42,28 @@
    "discounted": {
     "t": {
      "no_video": {
-      "480p": 27.6,
-      "720p": 27.6,
-      "1080p": 30.6,
-      "4k": 15.6
+      "480p": 27.14,
+      "720p": 27.14,
+      "1080p": 30.09
      },
      "with_video": {
-      "480p": 16.8,
-      "720p": 16.8,
-      "1080p": 18.6,
-      "4k": 9.6
+      "480p": 16.52,
+      "720p": 16.52,
+      "1080p": 18.29
      }
     },
     "p": {
      "no_video": {
-      "480p": 27.6,
-      "720p": 27.6,
-      "1080p": 30.6
+      "480p": 26.68,
+      "720p": 26.68,
+      "1080p": 29.58,
+      "4k": 15.08
      },
      "with_video": {
-      "480p": 16.8,
-      "720p": 16.8,
-      "1080p": 18.6
+      "480p": 16.24,
+      "720p": 16.24,
+      "1080p": 17.98,
+      "4k": 9.28
      }
     }
    },
@@ -98,6 +98,122 @@
     }
    }
   },
+  "doubao-seedance-2-0-fast-260128": {
+   "official_name": "Doubao-Seedance-2.0-fast",
+   "unit": "元/百万 token",
+   "original": {
+    "no_video": {
+     "480p": 37.0,
+     "720p": 37.0
+    },
+    "with_video": {
+     "480p": 22.0,
+     "720p": 22.0
+    }
+   },
+   "discounted": {
+    "t": {
+     "no_video": {
+      "480p": 21.83,
+      "720p": 21.83
+     },
+     "with_video": {
+      "480p": 12.98,
+      "720p": 12.98
+     }
+    },
+    "p": {
+     "no_video": {
+      "480p": 21.46,
+      "720p": 21.46
+     },
+     "with_video": {
+      "480p": 12.76,
+      "720p": 12.76
+     }
+    }
+   },
+   "our_prices": {
+    "normal": {
+     "no_video": {
+      "480p": 24.05,
+      "720p": 24.05
+     },
+     "with_video": {
+      "480p": 14.3,
+      "720p": 14.3
+     }
+    },
+    "agent": {
+     "no_video": {
+      "480p": 22.57,
+      "720p": 22.57
+     },
+     "with_video": {
+      "480p": 13.42,
+      "720p": 13.42
+     }
+    }
+   }
+  },
+  "doubao-seedance-2-0-mini-260615": {
+   "official_name": "Doubao-Seedance-2.0-mini",
+   "unit": "元/百万 token",
+   "original": {
+    "no_video": {
+     "480p": 23.0,
+     "720p": 23.0
+    },
+    "with_video": {
+     "480p": 14.0,
+     "720p": 14.0
+    }
+   },
+   "discounted": {
+    "t": {
+     "no_video": {
+      "480p": 13.57,
+      "720p": 13.57
+     },
+     "with_video": {
+      "480p": 8.26,
+      "720p": 8.26
+     }
+    },
+    "p": {
+     "no_video": {
+      "480p": 13.34,
+      "720p": 13.34
+     },
+     "with_video": {
+      "480p": 8.12,
+      "720p": 8.12
+     }
+    }
+   },
+   "our_prices": {
+    "normal": {
+     "no_video": {
+      "480p": 14.95,
+      "720p": 14.95
+     },
+     "with_video": {
+      "480p": 9.1,
+      "720p": 9.1
+     }
+    },
+    "agent": {
+     "no_video": {
+      "480p": 14.03,
+      "720p": 14.03
+     },
+     "with_video": {
+      "480p": 8.54,
+      "720p": 8.54
+     }
+    }
+   }
+  },
   "doubao-seedance-2-5-260628": {
    "official_name": "Doubao-Seedance-2.5",
    "unit": "元/百万 token",
@@ -118,28 +234,28 @@
    "discounted": {
     "t": {
      "no_video": {
-      "480p": 42.0,
-      "720p": 42.0,
-      "1080p": 46.2,
-      "4k": 18.6
+      "480p": 41.3,
+      "720p": 41.3,
+      "1080p": 45.43
      },
      "with_video": {
-      "480p": 25.2,
-      "720p": 25.2,
-      "1080p": 27.6,
-      "4k": 11.4
+      "480p": 24.78,
+      "720p": 24.78,
+      "1080p": 27.14
      }
     },
     "p": {
      "no_video": {
-      "480p": 42.0,
-      "720p": 42.0,
-      "1080p": 46.2
+      "480p": 40.6,
+      "720p": 40.6,
+      "1080p": 44.66,
+      "4k": 17.98
      },
      "with_video": {
-      "480p": 25.2,
-      "720p": 25.2,
-      "1080p": 27.6
+      "480p": 24.36,
+      "720p": 24.36,
+      "1080p": 26.68,
+      "4k": 11.02
      }
     }
    },
@@ -170,6 +286,130 @@
       "720p": 25.62,
       "1080p": 28.06,
       "4k": 11.59
+     }
+    }
+   }
+  },
+  "doubao-seedance-2-5-flash-261115": {
+   "official_name": "Doubao-Seedance-2.5-flash",
+   "unit": "元/百万 token",
+   "original": {
+    "no_video": {
+     "480p": 46.0,
+     "720p": 46.0
+    },
+    "with_video": {
+     "480p": 28.0,
+     "720p": 28.0
+    }
+   },
+   "discounted": {
+    "t": {
+     "no_video": {
+      "480p": 27.14,
+      "720p": 27.14
+     },
+     "with_video": {
+      "480p": 16.52,
+      "720p": 16.52
+     }
+    },
+    "p": {
+     "no_video": {
+      "480p": 26.68,
+      "720p": 26.68
+     },
+     "with_video": {
+      "480p": 16.24,
+      "720p": 16.24
+     }
+    }
+   },
+   "our_prices": {
+    "normal": {
+     "no_video": {
+      "480p": 29.9,
+      "720p": 29.9
+     },
+     "with_video": {
+      "480p": 18.2,
+      "720p": 18.2
+     }
+    },
+    "agent": {
+     "no_video": {
+      "480p": 28.06,
+      "720p": 28.06
+     },
+     "with_video": {
+      "480p": 17.08,
+      "720p": 17.08
+     }
+    }
+   }
+  },
+  "doubao-seedance-2-6-261215": {
+   "official_name": "Doubao-Seedance-2.6",
+   "unit": "元/百万 token",
+   "original": {
+    "no_video": {
+     "720p": 70.0,
+     "1080p": 77.0,
+     "4k": 31.0
+    },
+    "with_video": {
+     "720p": 42.0,
+     "1080p": 46.0,
+     "4k": 19.0
+    }
+   },
+   "discounted": {
+    "t": {
+     "no_video": {
+      "720p": 41.3,
+      "1080p": 45.43
+     },
+     "with_video": {
+      "720p": 24.78,
+      "1080p": 27.14
+     }
+    },
+    "p": {
+     "no_video": {
+      "720p": 40.6,
+      "1080p": 44.66,
+      "4k": 17.98
+     },
+     "with_video": {
+      "720p": 24.36,
+      "1080p": 26.68,
+      "4k": 11.02
+     }
+    }
+   },
+   "our_prices": {
+    "normal": {
+     "no_video": {
+      "720p": 50.4,
+      "1080p": 55.44,
+      "4k": 22.32
+     },
+     "with_video": {
+      "720p": 30.24,
+      "1080p": 33.12,
+      "4k": 13.68
+     }
+    },
+    "agent": {
+     "no_video": {
+      "720p": 47.6,
+      "1080p": 52.36,
+      "4k": 21.08
+     },
+     "with_video": {
+      "720p": 28.56,
+      "1080p": 31.28,
+      "4k": 12.92
      }
     }
    }

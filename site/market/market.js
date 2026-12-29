@@ -967,12 +967,15 @@
       ["对话", "POST /v1/chat/completions", "OpenAI 格式；流式输出加 \"stream\": true"],
       ["视频（Seedance 2.x）", "POST /v1/video/generations", "参数放 metadata：resolution / ratio / duration / generate_audio；查询 GET /v1/video/generations/{task_id}"],
       ["视频（MAGI-2 / 万相 / HappyHorse / MiniMax-H3 / 可灵 / Seedance 超分）", "POST /v1/videos", "请求体按该模型官方文档原样传；查询 GET /v1/videos/{id}，完成后返回 video_url。MAGI-2（magi-2）4–30 秒、1080p，参数放 metadata（resolution / duration / ratio / generate_audio），参考图放顶层 images"],
+      ["视频（上游官方兼容路径）", "POST /v1/video/generations", "万相 / HappyWan / HappyHorse / magi-2 / 可灵等任务插件模型同样接收：返回 object=video.generation（output.video_url）；查询 GET /v1/video/generations/{id}"],
+      ["视频（可灵 4.x 官方原生路径）", "POST /text-to-video/{model} 等", "模型名写在路径最后一段，请求体不传 model：/text-to-video、/image-to-video、/omni-video、/draft-to-video；查询 GET /tasks?task_ids=…（返回可灵原生 {code,data} 形态）"],
       ["图片", "POST /v1/images/generations", "OpenAI 格式：prompt / size / n；Seedream 5.0-pro / 5.5 参考图超出免费张数后每张另加收（见模型详情价格表）"],
       ["语音识别", "POST /v1/audio/transcriptions", "multipart 上传 file + model，按音频秒数计价（向上取整到秒）"],
       ["语音合成（Seed-TTS 2.0）", "POST /v1/audio/speech", "OpenAI 格式：input / voice / response_format；按万字符计价（可用音色见模型详情）"],
       ["模型列表", "GET /v1/models", "当前密钥可用的模型"],
       ["视频（火山方舟官方写法）", "POST /api/v3/contents/generations/tasks", "Seedance（doubao-seedance-2-0-260128 / 2-5-260628）：请求体与火山官方一致；查询、列表、取消见下方第 3 节"],
       ["素材库（火山方舟官方写法）", "POST /v1/api/asset?Action=…&Version=2024-01-01", "CreateAssetGroup / CreateAsset / GetAsset 等，生成时用 asset://素材ID 引用"],
+      ["官方原生接口（火山方舟，全模型）", "POST /api/v3/chat/completions 等", "对话、图片、语音、模型列表按方舟官方原生路径接收（见第 3 节），仍经站内计费；/ark/api/v3/ 前缀等价"],
     ];
     var volc = [
       ["提交任务", "POST /api/v3/contents/generations/tasks"],
@@ -989,12 +992,13 @@
       rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td><code class="inl">' + esc(r[1]) + "</code></td><td>" + esc(r[2]) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
       '<p>每个模型都有独立的使用说明：在首页模型广场点卡片「详情」→「API 文档 → 查看」，可看到该模型的简介、接口、请求参数、请求示例、实时价格与注意事项。</p>' +
       '<p>MAGI-2（<code class="inl">magi-2</code>，按秒计费：kz4 ¥0.515/秒 起）的完整参数、请求示例、火山原生写法与计费见 <a href="/market/docs/magi-2.html" target="_blank" rel="noopener">MAGI-2 视频生成接口文档</a>（模型详情「API 文档」也会直接打开该文档）。</p></div>' +
-      '<div class="panel" id="volc"><h2>3. 火山方舟官方写法（Seedance）</h2><p>已按火山方舟官方接口写好的代码不用改请求体：地址换成本站、密钥换成本站 sk- 令牌即可。官方 SDK（Python / Go / Java）把 base_url 设成 <code class="inl">' + esc(base) + '/api/v3</code>。' +
+      '<div class="panel" id="volc"><h2>3. 火山方舟官方写法（视频 / 对话 / 图片 / 语音）</h2><p>已按火山方舟官方接口写好的代码不用改请求体：地址换成本站、密钥换成本站 sk- 令牌即可。官方 SDK（Python / Go / Java）把 base_url 设成 <code class="inl">' + esc(base) + '/api/v3</code>。' +
       '参数、素材数量上限（2.0 参考图 9 张 / 视频 3 个 / 音频 3 段，2.5 为 30 / 10 / 10）、素材库 asset://、样片模式（2.5）、错误码都与官方一致；4k 自 2026-12-03 起开放。</p>' +
       '<div class="dtable"><table><thead><tr><th>操作</th><th>接口</th></tr></thead><tbody>' +
       volc.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td><code class="inl">' + esc(r[1]) + "</code></td></tr>"; }).join("") + "</tbody></table></div>" +
       codeBlock("from volcenginesdkarkruntime import Ark   # pip install 'volcengine-python-sdk[ark]'\n\nclient = Ark(base_url=\"" + base + "/api/v3\", api_key=\"sk-你的密钥\")\ntask = client.content_generation.tasks.create(\n    model=\"doubao-seedance-2-0-260128\",\n    content=[{\"type\": \"text\", \"text\": \"清晨的城市天际线，航拍缓慢推进\"}],\n    resolution=\"480p\", ratio=\"16:9\", duration=4,\n)\nprint(client.content_generation.tasks.get(task_id=task.id).status)") +
-      '<p>完整参数、素材库、样片模式与错误码见 <a href="/market/docs/seedance-yys.html#native" target="_blank" rel="noopener">Seedance 视频生成接口文档</a>（第 5、6、8.6 节）。</p></div>' +
+      '<p>完整参数、素材库、样片模式与错误码见 <a href="/market/docs/seedance-yys.html#native" target="_blank" rel="noopener">Seedance 视频生成接口文档</a>（第 5、6、8.6 节）。</p>' +
+      '<p>除视频任务外，对话 <code class="inl">POST /api/v3/chat/completions</code>、图片 <code class="inl">POST /api/v3/images/generations</code>、语音合成 <code class="inl">POST /api/v3/audio/speech</code> 与方舟原生 <code class="inl">POST /api/v3/tts/unidirectional</code>、语音识别 <code class="inl">POST /api/v3/audio/transcriptions</code>、模型列表 <code class="inl">GET /api/v3/models</code> 等官方原生路径也同样接收（<code class="inl">/ark/api/v3/</code> 前缀等价），仍经站内闸门计费；官方对话 model id（如 <code class="inl">doubao-seed-2-1-lite-260915</code>）会自动对应站内模型名 <code class="inl">Doubao-seed-2.1-lite</code>。</p></div>' +
       '<div class="panel"><h2>4. 自动路由与指定线路</h2><p>同一个模型通常有多家供应线路、价格不同。只写模型名（如 <code class="inl">deepseek-v4-flash</code>）走自动路由：按价格从低到高选线路，失败自动换下一条；' +
       '模型名后加 <code class="inl">/线路</code>（如 <code class="inl">deepseek-v4-flash/xy2</code>）固定走那一家，按该线路价格计费。各模型的线路与价格见首页卡片的「详情」。</p></div>' +
       '<div class="panel"><h2>5. 计费</h2><ul><li>对话按输入、输出、缓存读取 tokens 分别计价（每百万 tokens）。</li><li>Seedance 视频按视频 tokens 计价；其余视频按「秒 × 分辨率单价」，先按请求预扣，出片后按实际结算。</li>' +

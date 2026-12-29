@@ -210,6 +210,10 @@ def ensure_admin(base):
     if initialized:
         if not env.get("ADMIN_PASS") and not env.get("ADMIN_ACCESS_TOKEN"):
             raise SystemExit("实例已初始化，但本地没有凭据：%s" % ADMIN_ENV)
+        # 优先用系统访问令牌（PAT，nap_ 开头）：它不绑定 user_sessions，
+        # 脚本定时运行也不会消耗账号的活跃登录会话配额（USER_SESSION_ACTIVE_LIMIT）。
+        if env.get("ADMIN_ACCESS_TOKEN"):
+            return Relay(base, token=env["ADMIN_ACCESS_TOKEN"])
         cached = _load_cached(base)
         if cached is not None:
             # 缓存命中也要带上账号密码：令牌万一提前失效，Relay.call 的 401 分支才能自动重登

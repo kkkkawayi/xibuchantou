@@ -53,13 +53,13 @@ function isKling(model) {
   return /^kling/i.test(trimmed(model));
 }
 
-// 可灵 4.0 / 4.0-flash：模型和操作写在路径里（/text-to-video/{model} 等），查询走 /tasks?task_ids=
+// 可灵 4.x（4.0 / 4.0-flash / 4.5-preview）：模型和操作写在路径里（/text-to-video/{model} 等），查询走 /tasks?task_ids=
 function baseModel(model) {
   return trimmed(model).split("/")[0];
 }
 
 function isKling4(model) {
-  return /^kling-4\.0/i.test(baseModel(model));
+  return /^kling-4(?:[.\-]|$)/i.test(baseModel(model));
 }
 
 function submitPath(model) {
@@ -97,15 +97,17 @@ function requestParamsObj(req) {
 function requestResolution(req) {
   const md = plainObject(req.metadata) || {};
   const p = requestParamsObj(req);
-  return normResolution(req.resolution || md.resolution || p.resolution || req.size || md.size || p.size);
+  const st = plainObject(req.settings) || {};
+  return normResolution(req.resolution || md.resolution || p.resolution || st.resolution || req.size || md.size || p.size);
 }
 
 function requestSeconds(req) {
   const md = plainObject(req.metadata) || {};
   const p = requestParamsObj(req);
+  const st = plainObject(req.settings) || {};
   // 几个时长字段都写了时按最长的预扣（上游认哪个字段各家不一），完成后按实际时长结算
   let best = 0;
-  for (const v of [req.duration, req.seconds, md.duration, md.seconds, p.duration, p.seconds]) {
+  for (const v of [req.duration, req.seconds, md.duration, md.seconds, p.duration, p.seconds, st.duration, st.seconds]) {
     const n = Number(v);
     if (v !== undefined && v !== null && v !== "" && Number.isFinite(n) && n > 0) best = Math.max(best, Math.min(Math.ceil(n), 60));
   }
@@ -238,15 +240,25 @@ function kling4Videos(req) {
   return out;
 }
 
-function kling4Resolution(req, flash) {
-  if (flash) return "720p";
-  const r = requestResolution(req);
-  return (r === "1080p" || r === "1440p" || r === "2160p") ? "1080p" : "720p";
+function kling4Is45(model) {
+  return /^kling-4\.5/i.test(baseModel(model));
+}
+
+function kling4IsFlash(model) {
+  return /^kling-4\.0-flash/i.test(baseModel(model));
+}
+
+function kling4Resolution(req, model) {
+  const res = requestResolution(req);
+  if (kling4Is45(model)) return res === "480p" ? "480p" : "1080p";
+  if (kling4IsFlash(model)) return "720p";
+  return res === "720p" ? "720p" : "1080p";
 }
 
 function kling4Ratio(req) {
   const md = plainObject(req.metadata) || {};
-  const raw = trimmed(req.ratio || req.aspect_ratio || md.ratio || md.aspect_ratio).toLowerCase();
+  const st = plainObject(req.settings) || {};
+  const raw = trimmed(req.ratio || req.aspect_ratio || md.ratio || md.aspect_ratio || st.aspect_ratio || st.ratio).toLowerCase();
   if (["21:9", "16:9", "9:16", "1:1", "adaptive"].includes(raw)) return raw;
   const m = trimmed(req.size || md.size).match(/^(\d{3,4})\s*[x*×]\s*(\d{3,4})$/);
   if (m) {
@@ -262,53 +274,95 @@ function kling4Ratio(req) {
   return "16:9";
 }
 
-function kling4Seconds(req, flash) {
-  const max = flash ? 20 : 30;
-  let s = Math.ceil(requestSeconds(req));
-  if (!Number.isFinite(s) || s <= 0) s = 5;
-  return Math.max(3, Math.min(max, s));
+function kling4Seconds(req, model) {
+  const base = baseModel(model);
+  const max = kling4IsFlash(base) ? 20 : 30;
+  const md = plainObject(req.metadata) || {};
+  const st = plainObject(req.settings) || {};
+  const p = requestParamsObj(req);
+  let raw = 0;
+  for (const v of [req.duration, req.seconds, md.duration, md.seconds, p.duration, p.seconds, st.duration, st.seconds]) {
+    const n = Number(v);
+    if (v !== undefined && v !== null && v !== "" && Number.isFinite(n) && n > 0) raw = Math.max(raw, n);
+  }
+  if (!raw) raw = kling4Is45(base) ? 5 : 10; // 文档默认：4.0 / 4.0-flash 不传时长 10 秒；4.5-preview 示例 5 秒
+  return Math.max(3, Math.min(max, Math.ceil(raw)));
 }
 
 function buildKling4Submit(ctx, model) {
   const req = Object.assign({}, ctx.requestBody || {});
   const md = plainObject(req.metadata) || {};
   const base = baseModel(model);
-  const flash = /^kling-4\.0-flash/i.test(base);
+  const is45 = kling4Is45(base);
   const prompt = trimmed(req.prompt || md.prompt || req.text || md.text);
   const images = kling4Images(req);
   const videos = kling4Videos(req);
-  const settings = { resolution: kling4Resolution(req, flash), duration: kling4Seconds(req, flash) };
+  const inSettings = plainObject(req.settings) || {};
+  // 原生请求里的 settings（分辨率 / 比例 / 时长 / prompt_mode 等）原样保留；站内旧写法才补默认值
+  const settings = Object.assign({}, inSettings);
+  const providedRes = trimmed(inSettings.resolution).toLowerCase();
+  settings.resolution = providedRes || kling4Resolution(req, model);
+  const durRaw = Number(inSettings.duration !== undefined ? inSettings.duration : inSettings.seconds);
+  settings.duration = Number.isFinite(durRaw) && durRaw > 0 ? Math.ceil(durRaw) : kling4Seconds(req, model);
+  const opHint = trimmed(req._relay_kling_op || "").toLowerCase();
+  let op = "";
+  if (["text", "image", "omni", "draft"].includes(opHint)) op = opHint;
+  if (!op) {
+    if (trimmed(req.draft_id || md.draft_id)) op = "draft";
+    else if (Array.isArray(req.contents) && req.contents.length) {
+      const types = req.contents.map((c) => trimmed(c && c.type).toLowerCase());
+      if (types.some((t) => ["base_video", "feature_video", "refer_image", "element", "voice"].includes(t))) op = "omni";
+      else if (types.some((t) => ["first_frame", "middle_frame", "last_frame"].includes(t))) op = "image";
+      else op = "text";
+    } else if (videos.length) op = "omni";
+    else if (images.length > 1) op = is45 ? "image" : "omni";
+    else if (images.length === 1) op = "image";
+    else op = "text";
+  }
+  if (is45 && op === "omni") op = images.length || videos.length ? "image" : "text";
   let path, body, action;
-  // 客户按可灵原生 contents 写法时直接透传，只补 settings
-  if (Array.isArray(req.contents) && req.contents.length) {
-    const types = req.contents.map((c) => trimmed(c && c.type).toLowerCase());
-    if (types.some((t) => ["base_video", "feature_video", "refer_image", "element", "voice"].includes(t))) path = "/omni-video/";
-    else if (types.some((t) => ["first_frame", "middle_frame", "last_frame"].includes(t))) path = "/image-to-video/";
-    else path = "/text-to-video/";
-    body = { contents: req.contents, settings: Object.assign({}, settings, { aspect_ratio: kling4Ratio(req) }) };
-    action = path.indexOf("omni") >= 0 ? "video_to_video" : path.indexOf("image") >= 0 ? "image_to_video" : "text_to_video";
-  } else if (videos.length) {
-    path = "/omni-video/" + base;
-    const contents = [{ type: "prompt", text: prompt }];
-    const baseVid = videos.find((v) => v.type === "base");
-    if (baseVid) contents.push({ type: "base_video", url: baseVid.url });
-    for (const v of videos.filter((x) => x.type !== "base")) contents.push({ type: "feature_video", url: v.url });
-    images.forEach((u, i) => contents.push({ type: "refer_image", url: u, id: "image_" + (i + 1) }));
-    body = { contents: contents, settings: Object.assign({}, settings, { aspect_ratio: kling4Ratio(req) }) };
-    action = "video_to_video";
-  } else if (images.length > 1) {
-    path = "/omni-video/" + base;
-    body = { contents: [{ type: "prompt", text: prompt }].concat(images.map((u, i) => ({ type: "refer_image", url: u, id: "image_" + (i + 1) }))), settings: Object.assign({}, settings, { aspect_ratio: kling4Ratio(req) }) };
+  if (op === "draft") {
+    path = "/draft-to-video/" + base;
+    body = { draft_id: trimmed(req.draft_id || md.draft_id) };
     action = "image_to_video";
-  } else if (images.length === 1) {
+  } else if (op === "image") {
     path = "/image-to-video/" + base;
-    body = { contents: [{ type: "prompt", text: prompt }, { type: "first_frame", url: images[0] }], settings: settings };
+    let contents;
+    if (Array.isArray(req.contents) && req.contents.length) contents = req.contents;
+    else {
+      contents = [{ type: "prompt", text: prompt }];
+      if (images.length >= 2) {
+        contents.push({ type: "first_frame", url: images[0] });
+        contents.push({ type: "last_frame", url: images[1] });
+      } else if (images.length === 1) {
+        contents.push({ type: "first_frame", url: images[0] });
+      }
+    }
+    if (inSettings.aspect_ratio === undefined) delete settings.aspect_ratio;
+    body = { contents: contents, settings: settings };
     action = "image_to_video";
+  } else if (op === "omni") {
+    path = "/omni-video/" + base;
+    let contents;
+    if (Array.isArray(req.contents) && req.contents.length) contents = req.contents;
+    else {
+      contents = [{ type: "prompt", text: prompt }];
+      const baseVid = videos.find((v) => v.type === "base");
+      if (baseVid) contents.push({ type: "base_video", url: baseVid.url });
+      for (const v of videos.filter((x) => x.type !== "base")) contents.push({ type: "feature_video", url: v.url });
+      images.forEach((u, i) => contents.push({ type: "refer_image", url: u, id: "image_" + (i + 1) }));
+    }
+    if (inSettings.aspect_ratio === undefined) settings.aspect_ratio = kling4Ratio(req);
+    body = { contents: contents, settings: settings };
+    action = "video_to_video";
   } else {
     path = "/text-to-video/" + base;
-    body = { prompt: prompt, settings: Object.assign({}, settings, { aspect_ratio: kling4Ratio(req) }) };
+    if (inSettings.aspect_ratio === undefined) settings.aspect_ratio = kling4Ratio(req);
+    body = { prompt: prompt, settings: settings };
     action = "text_to_video";
   }
+  const options = plainObject(req.options);
+  if (options && Object.keys(options).length) body.options = options;
   return { url: ctx.baseUrl + path, method: "POST", headers: authHeaders(ctx), body, action };
 }
 
@@ -353,10 +407,18 @@ export function extractUsage(ctx) {
   const req = ctx.requestBody || {};
   const model = ctx.upstreamModel || ctx.model;
   if (isKling4(model)) {
-    const flash = /^kling-4\.0-flash/i.test(baseModel(model));
+    const op = trimmed(req._relay_kling_op || "").toLowerCase();
+    const isDraft = op === "draft" || (trimmed(req.draft_id) && !Array.isArray(req.contents));
+    let res = kling4Resolution(req, model);
+    let secs = kling4Seconds(req, model);
+    if (isDraft) {
+      res = trimmed(req._relay_kling_draft_resolution) || "1080p";
+      const ds = Number(req._relay_kling_draft_seconds);
+      secs = Number.isFinite(ds) && ds > 0 ? Math.ceil(ds) : 5;
+    }
     return {
-      video_seconds: kling4Seconds(req, flash),
-      video_resolution: kling4Resolution(req, flash),
+      video_seconds: secs,
+      video_resolution: res,
       video_audio: "on",
       video_src: hasVideoInput(req) ? "video" : "none",
       video_in_images: 0,
@@ -448,7 +510,7 @@ export function parseTaskResult(ctx, body) {
     const url = videoUrlOf(view);
     if (url) result.url = url;
   }
-  if (status === "FAILURE") result.reason = errorText(view) || trimmed(view.fail_reason) || "task " + raw;
+  if (status === "FAILURE") result.reason = errorText(view) || trimmed(view.message) || trimmed(view.fail_reason) || "task " + raw;
   return result;
 }
 
@@ -460,7 +522,8 @@ export function extractUsageOnComplete(_task, _taskResult, body) {
   // 万相等只在 usage.SR 里回报实际短边（如 1080），没写分辨率时靠它结算
   const res = normResolution(view.resolution || view.size || md.resolution || md.size || (usage.SR ? usage.SR + "p" : ""));
   if (res) facts.video_resolution = res;
-  for (const v of [usage.output_seconds, usage.output_video_duration, usage.output_duration, view.duration, view.seconds, md.duration, md.seconds]) {
+  const outDur = Array.isArray(view.outputs) && view.outputs[0] ? view.outputs[0].duration : undefined;
+  for (const v of [usage.output_seconds, usage.output_video_duration, usage.output_duration, view.duration, view.seconds, md.duration, md.seconds, outDur]) {
     const n = Number(v);
     if (v !== undefined && v !== null && v !== "" && Number.isFinite(n) && n > 0 && n <= 60) {
       facts.video_seconds = Math.ceil(n);

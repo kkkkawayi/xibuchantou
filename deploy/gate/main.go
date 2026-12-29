@@ -74,6 +74,8 @@ type gate struct {
 	estimates    map[string]float64
 	videoCfg     map[string]videoModel // 视频参数规则（estimates.json 的 video_params，见 videoparams.go）
 	agent        *agentTable           // 代理价模型表（estimates.json 的 agent，见 agent.go）
+	aliases      *aliasTable           // 官方模型名 → 站内模型名（见 modelalias.go）
+	klingMeta    sync.Map              // 本站任务 ID → 可灵 4.x 原生创建的时长/分辨率/外部号（见 kling4.go）
 	estDefault   float64
 	estFile      string
 	estMod       time.Time
@@ -316,6 +318,16 @@ func reject(w http.ResponseWriter, r *http.Request, msg string) {
 		writeAPIError(w, r, http.StatusTooManyRequests, "concurrency_limited_by_balance", "", msg, nil)
 		return
 	}
+	if arkNativeKind(r) != "" { // 官方原生路径（见 arknative.go）
+		w.Header().Set("Retry-After", "3")
+		writeArkError(w, r, http.StatusTooManyRequests, "concurrency_limited_by_balance", "", msg)
+		return
+	}
+	if klingNativeKind(r) != "" {
+		w.Header().Set("Retry-After", "3")
+		writeKlingError(w, r, http.StatusTooManyRequests, "rate_limit_exceeded", msg)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Retry-After", "3")
 	w.WriteHeader(http.StatusTooManyRequests)
@@ -349,10 +361,19 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]any{"ready": true, "degraded": false, "agent_pricing": !g.noGroupCol.Load()})
 		return
 	}
+	// 客户端自己带的内部标记一律清掉（插件兼容应答转换只认闸门自己写的）
+	if r.Header.Get(videoGenPluginHeader) != "" {
+		r.Header.Del(videoGenPluginHeader)
+	}
 	key := apiKey(r)
 	// 只管"会花钱的调用"：带 Key 的 POST。查模型列表、查余额这类 GET 直接放行。
 	// 用官方任务 ID（cgt-…）查询时，改写成本人名下的本站任务 ID（见 taskid.go）
 	g.rewriteCgtQuery(r, key)
+	// 可灵 4.x 官方原生任务查询：GET /tasks?task_ids=…（nginx 改写到 /v1/videos/tasks，见 kling4.go）
+	if klingNativeKind(r) == "kling4-tasks" {
+		g.serveKlingTasks(w, r)
+		return
+	}
 	// 图片结果取回：GET /v1/images/generations/{请求 ID}（见 imgres.go）
 	if rid, ok := imageResultRid(r); ok {
 		g.serveImageResult(w, r, rid)
@@ -361,6 +382,24 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if key == "" || r.Method != http.MethodPost {
 		g.proxy.ServeHTTP(w, r)
 		return
+	}
+	// 火山方舟原生 TTS 路径（/api/v3/tts/unidirectional 经 nginx 改写到 /v1/audio/speech）：把方舟请求体转成站内写法（见 ttsark.go）
+	if arkNativeKind(r) == "ark-tts" && r.URL.Path == "/v1/audio/speech" {
+		if param, emsg := translateArkTTS(r); param != "" || emsg != "" {
+			writeArkError(w, r, http.StatusBadRequest, "MissingParameter", param, emsg)
+			return
+		}
+	}
+	// 可灵 4.x 官方原生创建路径（/text-to-video/{model} 等经 nginx 改写到 /v1/videos，见 kling4.go）
+	if klingNativeKind(r) == "kling4" {
+		if r.Method != http.MethodPost {
+			writeKlingError(w, r, http.StatusMethodNotAllowed, "method_not_allowed", "创建视频任务请用 POST")
+			return
+		}
+		if st, code, emsg := g.prepareKling4Create(r); st != 0 {
+			writeKlingError(w, r, st, code, emsg)
+			return
+		}
 	}
 	// 视频请求：先检查请求体里 asset:// 素材是不是本人的（见 asset.go）。
 	// 火山原生提交（POST /api/v3/contents/generations/tasks）也走这里：4K 请求可能被转接到另一个
@@ -380,6 +419,17 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rest := r.Body
 	model, scanned, mStart, mEnd := topLevelModelSpan(rest, 256<<10)
 	setBody(r, scanned, rest, 0)
+	// 官方原生调用：官方 model id（如 doubao-seed-2-1-pro-260915）换成站内模型名（见 modelalias.go）
+	if canon := g.canonicalModel(model); canon != "" && canon != model && mStart >= 0 && isJSONRequest(r) {
+		if nb, ok := replaceSpan(scanned, mStart, mEnd, canon); ok {
+			delta := len(nb) - len(scanned)
+			setBody(r, nb, rest, delta)
+			scanned = nb
+			mEnd += delta
+			log.Printf("model alias %s→%s", model, canon)
+			model = canon
+		}
+	}
 	est := g.estimate(model)
 	if estMin > est {
 		est = estMin
@@ -428,6 +478,14 @@ func (g *gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	st.mu.Unlock()
 	// 代理价：agent 分组的 Key 把模型名换成「名字~agent」（见 agent.go）
 	g.rewriteAgent(r, info, model, scanned, rest, mStart, mEnd)
+	// /v1/video/generations 直调任务插件模型（万相/HappyWan/HappyHorse/magi-2/Kling 等）：new-api 在这条路径认不到插件，
+	// 改走 /v1/videos（响应在 ModifyResponse 里包成上游文档的 video.generation 形态，见 videogen.go）
+	if r.Method == http.MethodPost && r.URL.Path == "/v1/video/generations" && model != "" && !g.isType45VideoModel(model) {
+		r.URL.Path = "/v1/videos"
+		r.URL.RawPath = ""
+		r.Header.Set(videoGenPluginHeader, "1")
+		log.Printf("video-gen fallback → /v1/videos model=%s", model)
+	}
 	defer func() {
 		st.mu.Lock()
 		st.inflight--
@@ -494,6 +552,7 @@ func main() {
 		estimates:      map[string]float64{},
 		estDefault:     0.05,
 		estFile:        env("GATE_ESTIMATES_FILE", "/etc/gate/estimates.json"),
+		aliases:        newAliasTable(os.Getenv("GATE_MODEL_ALIASES")),
 		assetCheckURL:  env("GATE_ASSET_CHECK_URL", "http://monitor:8093/internal/asset-owned"),
 		assetURLsURL:   env("GATE_ASSET_URLS_URL", "http://monitor:8093/internal/asset-urls"),
 		taskBaseURL:    env("GATE_TASK_ID_URL", "http://monitor:8093/internal"),
@@ -505,11 +564,16 @@ func main() {
 	g.proxy.FlushInterval = -1                           // 流式输出不缓冲
 	g.proxy.ModifyResponse = func(resp *http.Response) error {
 		fixVideoError(resp)  // 视频接口错误统一结构（见 apierror.go）
+		fixArkError(resp)    // 火山官方原生路径错误改方舟写法（见 arknative.go）
+		arkTTSResponse(resp) // 火山原生 TTS：音频二进制包成方舟 NDJSON（见 ttsark.go）
+		fixKlingError(resp)  // 可灵 4.x 官方原生路径错误改 {code,message,data:null}（见 kling4.go）
 		hideAgentNames(resp) // 模型列表 / 任务应答不露出代理价模型名（见 agent.go）
 		if err := g.addUpstreamID(resp); err != nil {
 			return err
 		}
-		g.cacheImageResult(resp) // 图片结果暂存，供 GET /v1/images/generations/{请求ID} 取回（见 imgres.go）
+		g.cacheImageResult(resp)      // 图片结果暂存，供 GET /v1/images/generations/{请求ID} 取回（见 imgres.go）
+		g.kling4CreateResponse(resp)  // 可灵 4.x 官方原生创建：/v1/videos 应答包成 {code:0,data:{id,…}}（见 kling4.go）
+		convertVideoGenResponse(resp) // /v1/video/generations 插件模型应答改成 video.generation 形态（见 videogen.go）
 		return nil
 	}
 	g.proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
@@ -538,6 +602,17 @@ func main() {
 		shim := &http.Server{Addr: shimAddr, Handler: newUpShim(up), ReadHeaderTimeout: 30 * time.Second}
 		go func() { log.Fatal(shim.ListenAndServe()) }()
 		log.Printf("upstream shim listening on %s → %s", shimAddr, up)
+	}
+	// 灵鲸（tokease）type45 Seedance 渠道转接（见 tokease_shim.go）：渠道 base_url = http://gate:8082；
+	// 只拦渠道测试的 /api/v3/chat/completions（用 /v1/models 零成本校验），其余原样转发 tokease.cn
+	if tkAddr, tkUp := env("GATE_TOKEASE_SHIM_LISTEN", ""), env("GATE_TOKEASE_SHIM_UPSTREAM", ""); tkAddr != "" && tkUp != "" {
+		up, err := url.Parse(tkUp)
+		if err != nil || up.Scheme == "" || up.Host == "" {
+			log.Fatalf("GATE_TOKEASE_SHIM_UPSTREAM invalid: %q", tkUp)
+		}
+		tk := &http.Server{Addr: tkAddr, Handler: newTokeaseShim(up), ReadHeaderTimeout: 30 * time.Second}
+		go func() { log.Fatal(tk.ListenAndServe()) }()
+		log.Printf("tokease shim listening on %s → %s", tkAddr, up)
 	}
 	addr := env("GATE_LISTEN", ":8080")
 	log.Printf("gate listening on %s → %s (balance ttl %s)", addr, target, ttl)
