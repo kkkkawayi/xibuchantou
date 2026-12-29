@@ -1051,4 +1051,78 @@
     }).catch(function (e) { fail(c.querySelector("[data-out]"), e); });
   };
 
+
+  // ================================================================ Prompt 合规性修改审查（所有登录用户）
+  // 与公开页面 /market/compliance.html 同一接口（/public/compliance/check，免费）：找出可能触发内容审核的词，
+  // 给出合规、尽量小改动的改写建议；只做同义/中性改写，不做谐音字、形近字、删字等规避审核的写法。
+  P["prompt-compliance"] = function (root, kit) {
+    K = kit; esc = K.esc;
+    var c = frame(root, '<div class="rx-card">' + head("shield", "Prompt 合规性修改审查", "找出视频提示词中可能触发内容审核的词，给出合规、尽量小改动的改写建议（免费，所有用户可用）") +
+      '<div class="xp-sub">把被「敏感词 / 内容审核未通过」拦住的提示词贴到下面，系统会按规则库（+ 可选 AI）找出可能触发审核的词并给出<b>合规、最小改动</b>的改写建议；'
+      + '不提供谐音字、形近字、删字等规避审核的写法，最终以上游审核为准。也可以直接打开公开页面 '
+      + '<a href="/market/compliance.html" target="_blank" rel="noopener" style="color:#2563eb">/market/compliance.html</a>。</div>' +
+      '<div class="xp-form" style="grid-template-columns:1fr">' +
+      '<label class="full">视频提示词（或上游报错原文）<textarea data-prompt rows="5" placeholder="例如：傍晚的城市天台上，蜘蛛侠蹲在楼顶边缘眺望霓虹灯下的街道。"></textarea></label>' +
+      '</div>' +
+      '<div class="rx-tools" style="padding:0 20px 10px;flex-wrap:wrap;gap:10px;align-items:center">' +
+      '<button type="button" class="rx-btn" data-go>检测并给出合规改写</button>' +
+      '<label class="xp-check"><input type="checkbox" data-ai checked> 同时用 AI 检查（勾选时提示词会发给模型服务处理）</label>' +
+      '<span class="rx-sub" style="padding:0" data-msg></span>' +
+      '</div>' +
+      '<div data-out style="padding:0 20px 18px"></div>' +
+      '<p class="rx-sub" style="padding:0 20px 18px">免费使用 · 不做谐音字、近音字、形近字、拆字、删字等规避审核的写法 · 不保存提示词正文（不勾选 AI 时只在规则库内匹配，不发外部）。</p></div>');
+    var btn = c.querySelector("[data-go]");
+    function showMsg(t, ok) {
+      var m = c.querySelector("[data-msg]");
+      m.textContent = t || "";
+      m.style.color = t ? (ok ? "#16a34a" : "#dc2626") : "";
+    }
+    function render(d) {
+      var fs = d.findings || [];
+      var rows = fs.map(function (f) {
+        var rk = f.risk === "ai" ? "info" : (f.risk === "high" ? "bad" : (f.risk === "medium" ? "warn" : ""));
+        var rl = f.risk === "high" ? "高风险" : (f.risk === "medium" ? "中风险" : (f.risk === "low" ? "低风险" : "AI 提示"));
+        return "<tr>" + td("<b>" + esc(f.term) + "</b>") + td(pill(rl, rk)) + td(esc(f.category || "")) +
+          td('<span class="xp-wrapcell">' + esc(f.why || "") + "</span>") + td(esc(f.suggestion || "")) +
+          td('<span class="xp-wrapcell">' + esc(f.note || "") + "</span>") + "</tr>";
+      });
+      var html = '<div class="xp-stats" style="padding:0 0 12px">' +
+        stat("命中风险词", num(fs.length), d.engine === "rules+ai" ? "规则库 + AI 检测" : "规则库检测") +
+        stat("建议改写", d.changed ? "已生成" : "无需修改", d.changed ? "见下方建议提示词" : "规则库没有命中") + "</div>";
+      if (fs.length) {
+        html += table([["词", ""], ["风险", ""], ["类别", ""], ["原因", ""], ["合规改写建议", ""], ["改写说明", ""]], rows, "没有命中");
+      } else {
+        html += '<div class="rx-empty">未发现明显风险词。如果仍被拦截，可能是画面语境、图片素材或版权内容，请换更中性、不指向具体作品或真人的描述。</div>';
+      }
+      if (d.changed && d.suggested_prompt) {
+        html += '<div class="xp-sub" style="padding:14px 0 6px"><b>建议提示词（最小改动）</b></div>' +
+          '<textarea class="rx-input" data-sug rows="4" style="width:100%">' + esc(d.suggested_prompt) + "</textarea>" +
+          '<div style="margin-top:8px"><button type="button" class="xp-sbtn" data-copy>复制建议提示词</button></div>';
+      }
+      if (d.disclaimer) html += '<p class="rx-sub" style="padding:10px 0 0">' + esc(d.disclaimer) + "</p>";
+      var out = c.querySelector("[data-out]");
+      out.innerHTML = html;
+      var cp = out.querySelector("[data-copy]");
+      if (cp) cp.addEventListener("click", function () {
+        var ta = out.querySelector("[data-sug]");
+        try {
+          navigator.clipboard.writeText(ta.value).then(function () { cp.textContent = "已复制"; setTimeout(function () { cp.textContent = "复制建议提示词"; }, 1500); }, function () { ta.select(); document.execCommand("copy"); });
+        } catch (e) { ta.select(); document.execCommand("copy"); }
+      });
+    }
+    function run() {
+      var p = (c.querySelector("[data-prompt]").value || "").trim();
+      showMsg("");
+      if (!p) { showMsg("请先填写提示词"); return; }
+      var label = btn.textContent;
+      btn.disabled = true; btn.textContent = "检测中…";
+      call("POST", "/public/compliance/check", { prompt: p, use_ai: c.querySelector("[data-ai]").checked })
+        .then(function (j) { if (mounted(root)) render(j.data); })
+        .catch(function (e) { if (mounted(root)) showMsg((e && e.message) || "检测失败，请稍后再试"); })
+        .then(function () { btn.disabled = false; btn.textContent = label; });
+    }
+    btn.addEventListener("click", run);
+    c.querySelector("[data-prompt]").addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") run(); });
+  };
+
 })();

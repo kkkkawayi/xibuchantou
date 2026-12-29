@@ -36,6 +36,7 @@
     "discount-verify": { label: "折扣验算", icon: "percent" },
     statement: { label: "账单导出", icon: "sheet" },
     "price-trend": { label: "价格动态", icon: "pulse" },
+    "prompt-compliance": { label: "Prompt 合规性修改审查", icon: "shield" },
     "aff-apply": { label: "代理申请", icon: "handshake" },
     "aff-income": { label: "收益明细", icon: "sheet" },
     "supplier-apply": { label: "供应商入驻", icon: "handshake" },
@@ -94,7 +95,7 @@
   function sideNav() {
     if (!document.querySelector('[data-slot="sidebar"]')) return;
     var vv = liOf('[data-relay-nav="vverify"]') || liOf('a[data-slot="sidebar-menu-button"][href="/usage-logs/task"]');
-    if (vv) placeAfter(vv, ["discount-verify", "statement", "price-trend"]);
+    if (vv) placeAfter(vv, ["discount-verify", "statement", "price-trend", "prompt-compliance"]);
     var rt = liOf('[data-relay-nav="routing"]');
     if (rt) placeAfter(rt, ["supplier-apply"]);
     var cu = liOf('[data-relay-nav="customers"]');
@@ -280,6 +281,7 @@
     ["数据看板", "/dashboard/overview", "概览 仪表盘 dashboard"], ["模型看板", "/dashboard/models", "统计"], ["令牌管理", "/keys", "API Key 密钥 token"], ["使用日志", "/usage-logs/common", "请求日志 消费 调用记录"],
     ["审计日志", "/usage-logs/audit", "操作日志 操作审计"], ["任务日志", "/usage-logs/task", "视频 任务"], ["操练场", "/playground", "playground 测试 调试"],
     ["账单导出", "/dashboard/overview#statement", "对账单 计费汇总 导出 CSV"], ["价格动态", "/dashboard/overview#price-trend", "涨价 降价 调价"],
+    ["Prompt 合规性修改审查", "/dashboard/overview#prompt-compliance", "敏感词 合规 改写 Prompt 审核"],
     ["代理申请", "/dashboard/overview#aff-apply", "成为代理 营业执照"], ["收益明细", "/dashboard/overview#aff-income", "返利 分成 客户充值"], ["模型真伪验证", "/dashboard/overview#vverify", "验货 C2PA"],
     ["钱包管理", "/wallet", "充值 余额 支付宝 topup"], ["发票管理", "/dashboard/overview#invoice", "开票 发票"], ["个人设置", "/profile", "资料"], ["安全与访问", "/security", "密码 两步验证"],
     ["智能路由", "/dashboard/overview#routing", "线路 路由"], ["供应商入驻", "/dashboard/overview#supplier-apply", "提供算力 合作"],
