@@ -1258,6 +1258,25 @@ def vtask_create(body, headers):
     return (code if code >= 400 else 502), _err_obj(d, "提交失败"), "private"
 
 
+def _compliance_meta():
+    """2026-12-29：内容审核 / 版权类失败时，在 error 里附 Prompt 合规助手（见 monitor/compliance.py）。"""
+    return {"tool": "https://api.xibuchantou.com/market/compliance.html",
+            "api": "POST https://api.xibuchantou.com/public/compliance/check",
+            "message": "把提示词贴到 Prompt 合规助手（免费）可得到合规的最小改动改写建议"}
+
+
+_SENSITIVE_WORDS = ("sensitive", "policyviolation", "copyright", "content safety", "内容审核", "敏感", "版权", "色情")
+
+
+def _attach_compliance_hint(out):
+    e = out.get("error")
+    if isinstance(e, dict) and "compliance" not in e:
+        s = (str(e.get("code") or "") + " " + str(e.get("message") or "")).lower()
+        if any(w in s for w in _SENSITIVE_WORDS):
+            e["compliance"] = _compliance_meta()
+    return out
+
+
 def _task_error(data, fail_reason):
     """失败任务的 error：上游应答里有 error.code（如 OutputVideoSensitiveContentDetected.PolicyViolation）就照给，没有才是 TaskFailed。"""
     up = data.get("error") if isinstance(data.get("error"), dict) else {}
@@ -1319,6 +1338,7 @@ def vtask_get(task_id, headers):
     if isinstance(out.get("error"), dict):
         hint = _task_error_hint(out["error"].get("code"), out["error"].get("message"))
         out["error"]["hint"] = hint or ("失败原因：%s；如有预扣，费用会按实际退回" % (out["error"].get("message") or out["error"].get("code") or "未知"))
+        _attach_compliance_hint(out)
     # 任务插件（upstream-video，如 magi-2 / Kling / MiniMax-H3）的任务对象 data 里只有 output.video_url（下面会被 pop 掉），
     # 成片地址在顶层 result_url：补成火山格式的 content.video_url（与 _volc_task 列表一致，2026-12-16）
     if t.get("status") == "SUCCESS" and t.get("result_url"):
@@ -1394,6 +1414,7 @@ def _volc_task(t):
     if isinstance(out.get("error"), dict):
         hint = _task_error_hint(out["error"].get("code"), out["error"].get("message"))
         out["error"]["hint"] = hint or ("失败原因：%s；如有预扣，费用会按实际退回" % (out["error"].get("message") or out["error"].get("code") or "未知"))
+        _attach_compliance_hint(out)
     out.pop("output", None)
     return _scrub(out)
 

@@ -65,6 +65,8 @@
   .foot { max-width: 980px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 12.5px; }
   .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .cats span { border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; font-size: 12px; color: var(--muted); }
+  .code { background: var(--soft); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font: 12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; white-space: pre; margin: 10px 0 0; }
+  .hint code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
   @media (max-width: 600px) { h1 { font-size: 22px; } .top nav { display: none; } }
 </style>
 </head>
@@ -112,6 +114,16 @@
     <label class="tt">常见风险类别</label>
     <p class="hint" style="margin-top:0">规则库来自历史审核报错的实测归纳。遇到以下类别请换成不指向具体作品 / 真人的合规描述：</p>
     <div class="cats" id="cats"><span>版权 / IP 角色</span><span>公众人物</span><span>品牌商标</span><span>暴力 / 武器</span><span>色情低俗</span><span>违禁品 / 赌博</span><span>医疗 / 金融</span><span>迷信 / 惊悚</span><span>歧视 / 仇恨</span><span>未成年人</span><span>其他</span></div>
+  </section>
+
+  <section class="card">
+    <label class="tt">开发者接口（免费）</label>
+    <p class="hint" style="margin-top:0">也可以直接调用接口，把它接进你的出片流程（其他 AI / 脚本 / 工作流都能用）：</p>
+    <pre class="code">curl -X POST https://api.xibuchantou.com/public/compliance/check \
+  -H 'Content-Type: application/json' \
+  -d '{"prompt":"傍晚的天台上，蜘蛛侠蹲在楼顶边缘眺望街道。"}'</pre>
+    <p class="hint">返回 <code>data.findings</code>（命中的风险词、类别、原因、合规改写建议）与 <code>data.suggested_prompt</code>（最小改动后的完整提示词）。<br>
+    视频接口（<code>/v1/video/generations</code>、<code>/v1/videos</code>）返回内容审核类错误时，<code>error</code> 里也会自动附带 <code>compliance</code>（本工具地址）与 <code>suggested_prompt</code>（规则库改写后的提示词，若有改动）；异步任务失败时附 <code>compliance</code> 指引。规则摘要：<code>GET /public/compliance/rules</code>。</p>
   </section>
 </main>
 <footer class="foot">
