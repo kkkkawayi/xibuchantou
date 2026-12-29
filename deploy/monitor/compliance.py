@@ -149,8 +149,8 @@ def _load_rules(force=False):
                 "note": str(r.get("rewrite_note") or r.get("note") or ""),
                 "enabled": r.get("enabled", True) is not False,
             })
-        if raw_rules and not rules:
-            raise ValueError("no valid rules in rules file")
+        if not rules:
+            raise ValueError("no valid rules in rules file (empty rules file treated as invalid; old cache kept)")
         rules.sort(key=lambda x: -max([len(x["term"])] + [len(a) for a in x["aliases"]]))
         meta = {
             "version": raw.get("version"), "updated_at": raw.get("updated_at"),
@@ -171,6 +171,10 @@ def _norm(s):
     return (s or "").lower()
 
 
+# 这两个英文名全小写时是常见词（musk=麝香、trump=王牌/动词），只按首字母大写匹配
+_CASE_SENSITIVE_PATS = {"Trump", "Musk"}
+
+
 def _match_spans(text, pat):
     """在原始字符串里找 pat 的所有出现位置（不改变下标：不用 str.lower()，避免 Unicode 大小写变长导致错位）。
     纯 ASCII 的 pat（含英文别名）要求两侧不是字母/数字，避免 Trump 命中 trumpet、Musk 命中 musket。"""
@@ -180,7 +184,7 @@ def _match_spans(text, pat):
     if pat.isascii():
         rx = r"(?<![A-Za-z0-9])" + rx + r"(?![A-Za-z0-9])"
     try:
-        cre = re.compile(rx, re.IGNORECASE)
+        cre = re.compile(rx, 0 if pat in _CASE_SENSITIVE_PATS else re.IGNORECASE)
     except re.error:
         return []
     return [m.span() for m in cre.finditer(text)]
@@ -188,6 +192,7 @@ def _match_spans(text, pat):
 
 # 某些中文别名在常见词里会误伤：命中的 alias 后面若紧跟这个字就跳过（川普 + 通 = 四川普通话）
 _ALIAS_SKIP_AFTER = {"川普": "通"}
+_ALIAS_SKIP_BEFORE = {"川普": "四"}  # 四川普…（四川普速铁路 等）
 
 
 def rule_findings(prompt):
@@ -203,6 +208,8 @@ def rule_findings(prompt):
                 continue
             for i, j in _match_spans(text, pat):
                 if pat in _ALIAS_SKIP_AFTER and text[j:j + 1] == _ALIAS_SKIP_AFTER[pat]:
+                    continue
+                if pat in _ALIAS_SKIP_BEFORE and text[i - 1:i] == _ALIAS_SKIP_BEFORE[pat]:
                     continue
                 cands.append((i, j, r))
     # 同一位置优先长词；先到先得更靠前
@@ -250,6 +257,9 @@ def _evasion_like(term, sug):
             return True
     # 插符号 / 空格拆字：去掉符号后与原文相同
     if re.sub(r"[\s\-_*·.•|/\\]", "", s) == t:
+        return True
+    # 中文词里混英文/数字（如 手枪→手Q、炸弹→炸dan）属于规避写法
+    if all("\u4e00" <= ch <= "\u9fff" for ch in t) and re.search(r"[A-Za-z0-9]", s):
         return True
     return False
 
