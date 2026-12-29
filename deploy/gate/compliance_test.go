@@ -1,9 +1,13 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -116,5 +120,52 @@ func TestAddAsyncComplianceHint(t *testing.T) {
 	plain := []byte(`{"code":"success","data":{"task_id":"t1","status":"FAILURE","error":{"code":"TaskFailed","message":"bad ratio"}}}`)
 	if string(addAsyncComplianceHint(plain)) != string(plain) {
 		t.Fatalf("non-sensitive failure modified")
+	}
+}
+
+// TestComplianceSyncErrorThroughProxy 端到端：模拟上游返回 4xx 敏感错误，经过 ReverseProxy 的 ModifyResponse
+// （fixVideoError + 请求上下文里的 prompt）后，响应 error 里应带 compliance 与 suggested_prompt。
+func TestComplianceSyncErrorThroughProxy(t *testing.T) {
+	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"error":{"code":"InputTextSensitiveContentDetected","message":"The request failed because the input text 'content[0]' may contain sensitive information."}}`)
+	}))
+	defer up.Close()
+	old := complianceSuggestURL
+	defer func() { complianceSuggestURL = old }()
+	mon := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"success":true,"changed":true,"suggested_prompt":"一位原创英雄在天台"}`)
+	}))
+	defer mon.Close()
+	complianceSuggestURL = mon.URL
+
+	target, _ := url.Parse(up.URL)
+	p := httputil.NewSingleHostReverseProxy(target)
+	p.ModifyResponse = func(resp *http.Response) error {
+		fixVideoError(resp)
+		return nil
+	}
+	req := httptest.NewRequest(http.MethodPost, "http://example.com/v1/video/generations", strings.NewReader(`{"model":"m","prompt":"蜘蛛侠在天台"}`))
+	// 模拟 checkAssets 的 setPromptContext：prompt 记进请求上下文
+	req = req.WithContext(context.WithValue(req.Context(), promptCtxKey{}, "蜘蛛侠在天台"))
+	rec := httptest.NewRecorder()
+	p.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	var out map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("bad json: %v %s", err, rec.Body.String())
+	}
+	e, _ := out["error"].(map[string]any)
+	if e["suggested_prompt"] != "一位原创英雄在天台" {
+		t.Fatalf("suggested_prompt=%v (body=%s)", e["suggested_prompt"], rec.Body.String())
+	}
+	comp, _ := e["compliance"].(map[string]any)
+	if comp == nil || comp["changed"] != true {
+		t.Fatalf("compliance=%v", e["compliance"])
 	}
 }

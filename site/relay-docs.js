@@ -219,6 +219,7 @@ window.__relayDocs = {
           ["取回视频结果", "异步视频任务完成后，除 `GET /v1/video/generations/{task_id}` 外，还可在控制台「任务日志」（/usage-logs/task）里点开任务，直接预览并下载成片；成片链接约 24 小时有效，请及时转存"],
           ["语音识别", "`POST /v1/audio/transcriptions`，multipart 上传 `file` + `model`（如 `fun-asr`、`qwen-audio-3.0-asr-flash`）；按音频秒数计价（每秒单价见模型广场，时长按上传文件解析并向上取整到秒）"],
           ["语音合成", "`POST /v1/audio/speech`，如 `{\"model\":\"seed-tts-2.0\",\"input\":\"你好\",\"voice\":\"saturn_zh_female_keainvsheng_tob\",\"response_format\":\"mp3\"}`；按输入字符数计价（元/万字符见模型广场；普通与代理价不同）"],
+          ["Prompt 合规助手（内容审核 / 敏感词）", "免费：打开 `{{BASE}}/market/compliance.html`（所有人可用，管理员与普通用户同权限），粘贴提示词即可找出可能触发内容审核的词并给出合规、最小改动的改写建议；也可 `POST {{BASE}}/public/compliance/check`，请求体 `{\"prompt\":\"…\"}`（返回 findings 与 suggested_prompt）。视频接口返回内容审核 / 版权类错误时，`error` 里也会带 `compliance`（工具地址）与 `suggested_prompt`（同步错误时）。完整规则见 `/market/docs/prompt-compliance.md`"],
           ["可用模型", "{{MODELS}}"]
         ] } },
         { p: "各模型的线路与单价在「首页」模型广场查看，点卡片「详情」可看全部线路。" }

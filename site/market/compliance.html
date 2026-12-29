@@ -149,7 +149,8 @@
         (f.category ? '<span class="tag">' + esc(f.category) + '</span>' : '') +
         (f.source === "ai" ? '<span class="tag">AI</span>' : '') + '</div>' +
         (f.why ? '<div class="why">' + esc(f.why) + '</div>' : '') +
-        (f.suggestion ? '<div class="sr">合规改写：<b>' + esc(f.suggestion) + '</b></div>' : '') + '</li>';
+        (f.suggestion ? '<div class="sr">合规改写：<b>' + esc(f.suggestion) + '</b></div>' : '') +
+        (f.note ? '<div class="why">改写说明：' + esc(f.note) + '</div>' : '') + '</li>';
     }).join("");
     if (fs.length) {
       $("resTitle").textContent = "发现 " + fs.length + " 处可能触发审核的表达";
