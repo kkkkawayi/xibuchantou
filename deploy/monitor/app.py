@@ -29,6 +29,7 @@ import ext  # noqa: E402  算力页 / 排行榜 / 入驻 / 管理员统计等扩
 import taskids  # noqa: E402  任务 ID 对账：使用日志补官方任务 ID、闸门查 task_ ↔ cgt-
 import asset  # noqa: E402  素材库 + 火山原生视频任务路径（nginx 把 /v1/api/asset、/api/v3/contents/generations/tasks 转到这里）
 import agentprice  # noqa: E402  代理价：价格页 / 模型列表去掉「~agent」名、代理看自己的价、代理价目录
+import compliance  # noqa: E402  Prompt 合规预检与改写助手（/public/compliance/*、/internal/compliance/suggest）
 
 WEBHOOK = os.environ.get("WECOM_WEBHOOK_URL", "").strip()
 COOLDOWN = int(os.environ.get("ALERT_COOLDOWN_SECONDS", "900"))
@@ -1004,6 +1005,26 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(out)
             return
+        if u.path == "/internal/compliance/suggest":
+            # 内网接口（nginx 不转发 /internal/）：闸门在敏感词错误响应里追加 suggested_prompt（见 gate/compliance.go）
+            n = int(self.headers.get("Content-Length") or 0)
+            try:
+                if 0 < n <= 64_000:
+                    b = json.loads(self.rfile.read(n) or b"{}")
+                    if not isinstance(b, dict):
+                        raise ValueError
+                    code, obj = 200, compliance.suggest_internal(b.get("prompt") or "")
+                else:
+                    code, obj = (413 if n else 400), {"success": False, "message": "请求体过大或为空"}
+            except Exception:  # noqa: BLE001
+                code, obj = 400, {"success": False, "message": "请求体不是合法的 JSON"}
+            out = json.dumps(obj, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(out)))
+            self.end_headers()
+            self.wfile.write(out)
+            return
         if not u.path.startswith("/public/"):
             self.send_response(404)
             self.send_header("Content-Length", "0")
@@ -1037,6 +1058,7 @@ def main():
     ext.init(sys.modules[__name__])
     taskids.init(sys.modules[__name__])
     agentprice.init(sys.modules[__name__])
+    compliance.init(sys.modules[__name__])
     try:
         asset.init(sys.modules[__name__], ext)
     except Exception as e:  # noqa: BLE001

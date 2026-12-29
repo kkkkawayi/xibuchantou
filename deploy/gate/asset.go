@@ -300,6 +300,7 @@ func (g *gate) checkAssets(w http.ResponseWriter, r *http.Request, key string) (
 			body, est = db, dest
 		}
 	}
+	setPromptContext(r, body) // 记下 prompt，供错误响应补合规改写建议（见 compliance.go）
 	r.Body = io.NopCloser(bytes.NewReader(body))
 	r.ContentLength = int64(len(body))
 	r.Header.Set("Content-Length", strconv.Itoa(len(body)))
@@ -355,6 +356,7 @@ func (g *gate) checkAssets(w http.ResponseWriter, r *http.Request, key string) (
 		writeAPIError(w, r, http.StatusBadRequest, "invalid_asset_ref", "content", "asset:// 请用明文写法，不要用 \\u 转义或字符串化 metadata（素材 "+left[0]+"）", nil)
 		return false, func() {}, 0
 	}
+	setPromptContext(r, body) // 素材 URL 替换后的 body（prompt 里若含 asset:// 也已替换）
 	r.Body = io.NopCloser(bytes.NewReader(body))
 	r.ContentLength = int64(len(body))
 	r.Header.Set("Content-Length", strconv.Itoa(len(body)))

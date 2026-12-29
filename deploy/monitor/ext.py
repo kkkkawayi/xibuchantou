@@ -838,6 +838,13 @@ def handle(method, path, query, body, headers, ip):
         return (200 if d else 503), {"success": d is not None, "data": d}, "public"
     if method == "GET" and path == "/public/site-ext":
         return 200, {"success": True, "data": site_ext()}, "public"
+    if path == "/public/compliance/rules" and method == "GET":
+        import compliance
+        return 200, compliance.rules_public(), "public"
+    if path == "/public/compliance/check" and method == "POST":
+        import compliance
+        code, obj = compliance.api_check(body or {}, ip)
+        return code, obj, "private"
     if method == "GET" and path == "/public/price-changes":
         days = int(_num(q.get("days"), 1, 90, 30))
         rows = _rows("SELECT at, model, vendor, item, unit, old, new FROM price_changes WHERE at > ? ORDER BY at DESC, id DESC LIMIT 500",

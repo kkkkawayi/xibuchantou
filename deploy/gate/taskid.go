@@ -165,6 +165,7 @@ func (g *gate) addUpstreamID(resp *http.Response) error {
 	resp.Body.Close()
 	body = fixTaskStatus(req.Method, req.URL.Path, body)
 	body = enrichTaskStatus(req.Method, req.URL.Path, body) // 2026-12-10：补中文状态说明与失败提示（见 taskstatustext.go）
+	body = addAsyncComplianceHint(body)                    // 2026-12-29：敏感/版权类异步失败补合规工具指引（见 compliance.go）
 	if withID {
 		if tid := taskIDFromBody(body); tid != "" {
 			if cgt := g.upstreamID(req.Context(), tid); cgt != "" {

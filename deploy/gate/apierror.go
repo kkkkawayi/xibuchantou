@@ -239,6 +239,10 @@ func fixVideoError(resp *http.Response) {
 	if nb, ok := unifyVideoError(body, resp.StatusCode, rid); ok {
 		body = nb
 	}
+	// 内容审核类错误：补合规改写建议（见 compliance.go；只给建议，不自动改请求）
+	if p := promptFromContext(req.Context()); p != "" {
+		body = addComplianceSuggestion(body, p)
+	}
 	resp.Body = io.NopCloser(bytes.NewReader(body))
 	resp.ContentLength = int64(len(body))
 	resp.Header.Set("Content-Length", strconv.Itoa(len(body)))

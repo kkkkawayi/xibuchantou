@@ -254,6 +254,7 @@ window.__relayDocs = {
         { table: { head: ["提示", "原因与处理"], rows: [
           ["401 无效的令牌 / InvalidToken", "请求头需为 Authorization: Bearer sk-你的令牌（Bearer 后有一个空格，令牌到「令牌管理」复制完整一串）；未带请求头、格式不对、令牌无效/已删除/已过期都会返回 401，报错信息里会写明具体是哪一种，照提示改即可"],
           ["403 / 无权使用该模型", "该密钥限制了可用模型或 IP"],
+          ["内容审核未通过 / 敏感词（input text / output video may contain sensitive information；copyright restrictions）", "上游不会指出具体是哪个词。把提示词贴到 **Prompt 合规助手**：`{{BASE}}/market/compliance.html`（免费，也可 `POST {{BASE}}/public/compliance/check`，请求体 `{\"prompt\":\"…\"}`）——它会找出可能触发审核的词并给出**合规、最小改动**的同义改写（如把受版权保护的 IP 角色换成原创形象描述）。视频接口返回这类错误的 `error` 里也会带 `compliance`（工具地址）和 `suggested_prompt`（规则库改写后的提示词，若有改动）。注意：只提供合规改写，不做谐音字 / 近音字 / 形近字 / 删字等规避审核的写法，最终是否通过以上游审核为准"],
           ["429 concurrency_limited_by_balance", "余额不足以支撑更多并发，等请求结束或充值"],
           ["429 其他", "请求太快，稍后重试"],
           ["503 无可用渠道", "该模型暂不可用，换模型或稍后再试"],

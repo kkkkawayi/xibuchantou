@@ -377,6 +377,7 @@ services:
       - ./monitor/taskids.py:/app/taskids.py:ro
       - ./monitor/agentprice.py:/app/agentprice.py:ro
       - ./monitor/tts.py:/app/tts.py:ro
+      - ./monitor/compliance.py:/app/compliance.py:ro
       # 算力报价 / 模型目录（sync 脚本写的 dist，整目录挂载，换 inode 也能看到新内容）
       - ../dist:/srv/dist:ro
       # 自有数据：算力咨询线索、供应商入驻申请、配置快照、报价模板、后台设置（SQLite）
