@@ -679,7 +679,7 @@ curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
     <tr><td>Seedance 2.0-mini</td><td>14.95</td><td>—</td><td>—</td><td>9.10</td><td>—</td><td>—</td></tr>
     <tr><td>Seedance 2.0-fast</td><td>24.05</td><td>—</td><td>—</td><td>14.30</td><td>—</td><td>—</td></tr>
     <tr><td>Seedance 2.5-flash</td><td>29.90</td><td>—</td><td>—</td><td>18.20</td><td>—</td><td>—</td></tr>
-    <tr><td>Seedance 2.6</td><td>50.40</td><td>55.44</td><td>22.32</td><td>30.24</td><td>33.12</td><td>13.68</td></tr>
+    <tr><td>Seedance 2.6</td><td>45.50</td><td>50.05</td><td>20.15</td><td>27.30</td><td>29.90</td><td>12.35</td></tr>
   </table></div>
   <p>输出分辨率是档位名，不是固定像素：实际宽×高由「分辨率档 + 画面比例（ratio）」决定。官方像素尺寸如下（宽×高）：</p>
   <div class="tbl"><table>
@@ -699,8 +699,8 @@ curl -X POST https://api.xibuchantou.com/api/v3/contents/generations/tasks \
     <tr><td>4k</td><td>980,100</td><td>约 ¥16.56</td><td>980,100</td><td>约 ¥19.75</td></tr>
   </table></div>
   <p class="muted" id="mini-fast-5s">Seedance 2.0-mini / 2.0-fast / 2.5-flash 仅支持 480p / 720p；5 秒 16:9 按普通价约：Seedance 2.0-mini 480p 约 ¥0.76、720p 约 ¥1.63；Seedance 2.0-fast 480p 约 ¥1.22、720p 约 ¥2.62；Seedance 2.5-flash 480p 约 ¥1.45、720p 约 ¥3.26（token 数：2.0 系列同 Seedance 2.0、2.5-flash 同 Seedance 2.5；代理价见模型广场）。</p>
-  <p class="muted" id="seedance26-5s">Seedance 2.6 仅支持 720p / 1080p / 4k（无 480p，不支持样片模式）；5 秒 16:9 按普通价约：720p 约 ¥5.49、1080p 约 ¥13.58、4k 约 ¥21.88（token 数同 Seedance 2.5；代理价见模型广场）。</p>
-  <p class="muted">上表为当前价格（2027-01-01）：普通客户为火山官方价 6.5 折，代理账号 6.1 折（所有分辨率统一，含 4K 与含视频输入）；Seedance 2.6 单独定价：普通 7.2 折、代理 6.8 折。4K 官方价为 Seedance 2.0 26 / 16、Seedance 2.5 31 / 19、Seedance 2.6 31 / 19（元/百万 token，含视频输入对应 16、19、19）。当前按渠道结算折扣动态定价：ND 线路（p 组，结算 5.8 折）普通 6.5 折 / 代理 6.1 折；Seedance 2.6（结算 6.5 折）普通 7.2 折 / 代理 6.8 折（所有分辨率统一，含 4K 与含视频输入）。登录后在控制台首页和「模型广场」价格页看到的就是实时价。</p>
+  <p class="muted" id="seedance26-5s">Seedance 2.6 仅支持 720p / 1080p / 4k（无 480p，不支持样片模式）；5 秒 16:9 按普通价约：720p 约 ¥4.95、1080p 约 ¥12.26、4k 约 ¥19.75（token 数同 Seedance 2.5；代理价见模型广场）。</p>
+  <p class="muted">上表为当前价格（2027-01-01）：普通客户为火山官方价 6.5 折，代理账号 6.1 折（所有分辨率统一，含 4K 与含视频输入）；Seedance 2.6 单独定价：普通 6.5 折、代理 6.1 折。4K 官方价为 Seedance 2.0 26 / 16、Seedance 2.5 31 / 19、Seedance 2.6 31 / 19（元/百万 token，含视频输入对应 16、19、19）。当前按渠道结算折扣动态定价：ND 线路（p 组，结算 5.8 折）普通 6.5 折 / 代理 6.1 折；Seedance 2.6（结算 6.5 折）普通 6.5 折 / 代理 6.1 折（所有分辨率统一，含 4K 与含视频输入）。登录后在控制台首页和「模型广场」价格页看到的就是实时价。</p>
   <p class="muted">提交时按「时长 × 分辨率 × 比例」用同一公式预扣（不写分辨率按 720p；不写比例按 16:9，adaptive 按该档最大面积估；时长默认见 3.2），完成后按上游回报的实际 token 结算，多退少补；失败任务全额退回。账户余额需不少于预扣额。写明分辨率、比例和时长时，预扣与实扣一致（2026-12-15 起预扣按上表逐像素计算，不再出现小额补扣）；带参考视频时输入视频时长不在请求里，该部分在完成时按实际结算。</p>
   <p class="muted">样片模式（8.6）：样片按上表 480p 档、成片按 1080p 档分别计费，样片费用不抵扣成片；成片按样片时长 × 1080p 预扣。</p>
   <p class="muted">使用记录里的「异步任务退款」是预扣多出的部分在任务完成后退回，不是任务失败；不写时长（2.5 自选）或写 -1 时按模型上限预扣，完成后按实际时长退差。</p>
