@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2027-01-01T00:48:06+08:00",
+ "updated_at": "2027-01-01T01:05:06+08:00",
  "unit": "元/百万 token（输出视频 token 单价）",
  "note": "original=火山方舟官方原价；groups.x.discount=电信结算折扣；discounted=原价×结算折扣（进货成本）；our_prices=本站当前对外售价（普通/代理），折扣 = our_prices / original",
  "official_source": {
