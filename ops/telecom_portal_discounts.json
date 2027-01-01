@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated_at": "2027-01-01T09:50:06+08:00",
+ "updated_at": "2027-01-01T11:50:06+08:00",
  "source": "token.telecomjs.com model-group-list (discountCoefficient)",
  "telecom_settlement": {
   "t": null,
